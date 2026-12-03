@@ -31,7 +31,7 @@
     <string name="settings_cache_note">WebView cache limit 100 MB · cache and history are cleared on exit</string>
     <string name="clear_cache">Clear cache</string>
     <string name="cache_cleared">Cache and history cleared</string>
-    <string name="settings_about">3.3.3</string>
+    <string name="settings_about">3.3.4</string>
     <string name="key_saved">API Key saved</string>
     <string name="key_missing">Set your DeepSeek API Key in Settings first</string>
     <string name="ai_error">Request failed</string>
@@ -97,6 +97,10 @@
     <string name="download_warning">You are downloading a file from %1$s. It may harm your device.</string>
     <string name="continue_download">Continue</string>
     <string name="cancel">Cancel</string>
+    <string name="url_edit_title">Edit URL</string>
+    <string name="url_open">Open</string>
+    <string name="url_copy">Copy</string>
+    <string name="url_copied">URL copied</string>
     <string name="download_start">Download started</string>
     <string name="download_complete">Download complete. Tap for details</string>
     <string name="download_failed">Download failed</string>

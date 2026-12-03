@@ -31,7 +31,7 @@
     <string name="settings_cache_note">WebView 缓存上限 100 MB · 退出应用时自动清理缓存和历史</string>
     <string name="clear_cache">一键清理缓存</string>
     <string name="cache_cleared">缓存与历史已清理</string>
-    <string name="settings_about">3.3.3</string>
+    <string name="settings_about">3.3.4</string>
     <string name="key_saved">API Key 已保存</string>
     <string name="key_missing">请先在设置中填写 DeepSeek API Key</string>
     <string name="ai_error">请求失败</string>
@@ -98,6 +98,10 @@
     <string name="download_warning">您正从 %1$s 下载文件，该文件可能对您的设备造成威胁。</string>
     <string name="continue_download">继续下载</string>
     <string name="cancel">取消</string>
+    <string name="url_edit_title">编辑网址</string>
+    <string name="url_open">打开</string>
+    <string name="url_copy">复制</string>
+    <string name="url_copied">已复制网址</string>
     <string name="download_start">开始下载</string>
     <string name="download_complete">下载已完成，点击以查看详情</string>
     <string name="download_failed">下载失败</string>

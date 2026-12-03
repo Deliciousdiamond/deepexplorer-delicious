@@ -31,7 +31,7 @@
     <string name="settings_cache_note">WebView キャッシュ上限 100 MB · 終了時にキャッシュと履歴を自動削除</string>
     <string name="clear_cache">キャッシュを削除</string>
     <string name="cache_cleared">キャッシュと履歴を削除しました</string>
-    <string name="settings_about">3.3.3</string>
+    <string name="settings_about">3.3.4</string>
     <string name="key_saved">API Key を保存しました</string>
     <string name="key_missing">先に設定で DeepSeek API Key を入力してください</string>
     <string name="ai_error">リクエスト失敗</string>
@@ -97,6 +97,10 @@
     <string name="download_warning">%1$s からファイルをダウンロードしようとしています。端末に危険を及ぼす可能性があります。</string>
     <string name="continue_download">ダウンロードを続ける</string>
     <string name="cancel">キャンセル</string>
+    <string name="url_edit_title">URL を編集</string>
+    <string name="url_open">開く</string>
+    <string name="url_copy">コピー</string>
+    <string name="url_copied">URL をコピーしました</string>
     <string name="download_start">ダウンロード開始</string>
     <string name="download_complete">ダウンロード完了。タップで詳細</string>
     <string name="download_failed">ダウンロード失敗</string>

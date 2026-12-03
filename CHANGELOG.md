@@ -2,6 +2,16 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.3.4 — 2026-12-03
+
+- Browser address bar is clickable again: tapping it opens an editor prefilled with
+  the current URL, with Open / Copy / Cancel. The whole top bar now consumes touches,
+  so taps no longer fall through to the page.
+- Language dialog has an explicit Save button; choosing a language no longer closes
+  the dialog immediately with only Cancel available.
+- Settings, appearance, downloads, bookmarks and other overlay pages now use the same
+  themed background as the home page instead of a fixed background.
+
 ## 3.3.3 — 2026-11-28
 
 - Search AI transition is now the 2.0 crossfade (360ms) between the white glass pill

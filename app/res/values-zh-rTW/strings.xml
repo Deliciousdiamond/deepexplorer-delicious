@@ -31,7 +31,7 @@
     <string name="settings_cache_note">WebView 快取上限 100 MB · 離開應用程式時自動清除快取與歷史紀錄</string>
     <string name="clear_cache">一鍵清除快取</string>
     <string name="cache_cleared">快取與歷史紀錄已清除</string>
-    <string name="settings_about">3.3.3</string>
+    <string name="settings_about">3.3.4</string>
     <string name="key_saved">API Key 已儲存</string>
     <string name="key_missing">請先在設定中填寫 DeepSeek API Key</string>
     <string name="ai_error">請求失敗</string>
@@ -97,6 +97,10 @@
     <string name="download_warning">您正從 %1$s 下載檔案，該檔案可能對您的裝置造成威脅。</string>
     <string name="continue_download">繼續下載</string>
     <string name="cancel">取消</string>
+    <string name="url_edit_title">編輯網址</string>
+    <string name="url_open">開啟</string>
+    <string name="url_copy">複製</string>
+    <string name="url_copied">已複製網址</string>
     <string name="download_start">開始下載</string>
     <string name="download_complete">下載完成，點擊查看詳情</string>
     <string name="download_failed">下載失敗</string>

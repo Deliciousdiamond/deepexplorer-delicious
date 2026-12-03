@@ -122,6 +122,7 @@ public class MainActivity extends Activity {
     private ImageView reloadIcon;
     private EditText searchInput;
     private TextView urlText;
+    private View urlPill;
     private TextView tabBadge;
     private View homeHeader;
     private View homeWidgetsScroll;
@@ -360,6 +361,7 @@ public class MainActivity extends Activity {
         urlIcon = findViewById(R.id.url_icon);
         reloadIcon = findViewById(R.id.reload_btn);
         urlText = findViewById(R.id.url_text);
+        urlPill = findViewById(R.id.url_pill);
         tabBadge = findViewById(R.id.tab_badge);
         homeHeader = findViewById(R.id.home_header);
         homeWidgetsScroll = findViewById(R.id.home_widgets_scroll);
@@ -382,6 +384,18 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 showPageMenu();
+            }
+        });
+        urlPill.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showUrlEditor();
+            }
+        });
+        topBar.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showUrlEditor();
             }
         });
         findCloseSetup();
@@ -1112,6 +1126,12 @@ public class MainActivity extends Activity {
         int[] bg = night ? THEME_BG_DARK[index] : THEME_BG_LIGHT[index];
         if (root != null) {
             root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, bg));
+        }
+        if (settingsPage != null) {
+            settingsPage.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, bg));
+        }
+        if (pageOverlay != null) {
+            pageOverlay.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, bg));
         }
         Window window = getWindow();
         if (window != null) {
@@ -4203,6 +4223,64 @@ public class MainActivity extends Activity {
         if (modelField != null) modelField.setVisibility(visibility);
     }
 
+    private void showUrlEditor() {
+        if (mode != Mode.BROWSER || currentTab == null) return;
+        hideKeyboard();
+        String current = currentTab.webView.getUrl();
+        if (current == null || current.isEmpty() || "about:blank".equals(current)) {
+            current = currentTab.url;
+        }
+        final String url = current == null ? "" : current;
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        input.setText(url);
+        input.setTextSize(15);
+        input.setSelectAllOnFocus(true);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        int padding = dp(20);
+        box.setPadding(padding, dp(4), padding, 0);
+        box.addView(input, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.url_edit_title)
+                .setView(box)
+                .setPositiveButton(R.string.url_open, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        String value = input.getText().toString().trim();
+                        if (!value.isEmpty()) loadUrlInCurrent(value);
+                    }
+                })
+                .setNeutralButton(R.string.url_copy, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        copyToClipboard(url);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+        input.requestFocus();
+        input.setSelection(0, input.length());
+    }
+
+    private void copyToClipboard(String text) {
+        if (text == null || text.isEmpty()) return;
+        android.content.ClipboardManager clipboard =
+                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("url", text));
+            Toast.makeText(this, R.string.url_copied, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void showLanguageDialog(final Dialog settings) {
         final String[] codes = LocaleHelper.codes();
         String current = LocaleHelper.getLanguage(this);
@@ -4215,6 +4293,7 @@ public class MainActivity extends Activity {
         }
         String[] labels = new String[codes.length];
         for (int i = 0; i < codes.length; i++) labels[i] = LocaleHelper.label(this, codes[i]);
+        final int[] choice = {checked};
         new android.app.AlertDialog.Builder(this)
                 .setTitle(R.string.language)
                 .setMessage(R.string.language_note)
@@ -4222,12 +4301,17 @@ public class MainActivity extends Activity {
                         new android.content.DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(android.content.DialogInterface dialog, int which) {
-                                dialog.dismiss();
-                                LocaleHelper.setLanguage(MainActivity.this, codes[which]);
-                                if (settings != null) settings.dismiss();
-                                recreate();
+                                choice[0] = which;
                             }
                         })
+                .setPositiveButton(R.string.save, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        LocaleHelper.setLanguage(MainActivity.this, codes[choice[0]]);
+                        if (settings != null) settings.dismiss();
+                        recreate();
+                    }
+                })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
