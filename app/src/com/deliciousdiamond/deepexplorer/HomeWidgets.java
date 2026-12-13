@@ -1007,6 +1007,16 @@ final class HomeWidgets {
     }
 
     private GeoPlace geocodeCity(String city) throws Exception {
+        GeoPlace place = geocodeOnce(city);
+        // Open-Meteo indexes many Chinese cities only with the 市 suffix, e.g.
+        // 台北 is stored as 台北市. Retry once before declaring the city unknown.
+        if (place == null && city.matches(".*[\\u4E00-\\u9FFF].*") && !city.endsWith("市")) {
+            place = geocodeOnce(city + "市");
+        }
+        return place;
+    }
+
+    private GeoPlace geocodeOnce(String city) throws Exception {
         String url = "https://geocoding-api.open-meteo.com/v1/search?name="
                 + URLEncoder.encode(city, "UTF-8") + "&count=1&language=zh&format=json";
         JSONObject root = new JSONObject(httpGet(url, 128 * 1024));

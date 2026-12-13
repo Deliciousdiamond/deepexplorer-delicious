@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.4.2 — 2026-12-13
+
+- Weather city lookup now retries Chinese names with the 市 suffix when the geocoder
+  returns nothing, so 台北 resolves to 台北市 instead of "city not found".
+
 ## 3.4.1 — 2026-12-13
 
 - Restored the press ripple on the weather card after its per-weather background
