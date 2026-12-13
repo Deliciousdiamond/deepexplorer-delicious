@@ -2,6 +2,12 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.5.2 — 2026-12-13
+
+- Settings → 首页组件 now has a weather source selector: Auto (wttr.in, fall back to
+  MET Norway), wttr.in, or MET Norway. Changing it refreshes the weather card.
+- Existing 7-day place cache, 30-minute weather cache and 6s timeouts remain.
+
 ## 3.5.1 — 2026-12-13
 
 - Redesigned the empty states: a dashboard/bookmark watermark, a short title and one

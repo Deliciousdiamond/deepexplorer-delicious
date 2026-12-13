@@ -1074,13 +1074,18 @@ final class HomeWidgets {
             result.cityNotFound = true;
             return result;
         }
+        String source = SettingsStore.getWeatherSource(activity);
         Weather weather = null;
-        try {
-            weather = fetchWttr(place);
-        } catch (Throwable ignored) {
-            // fall through to the secondary source
+        if ("metno".equals(source)) {
+            weather = fetchMetNo(place);
+        } else {
+            try {
+                weather = fetchWttr(place);
+            } catch (Throwable ignored) {
+                // fall through to the secondary source
+            }
+            if (weather == null) weather = fetchMetNo(place);
         }
-        if (weather == null) weather = fetchMetNo(place);
         if (weather == null) return result;
         weather.city = city;
         weather.place = place.note;

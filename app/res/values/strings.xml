@@ -31,7 +31,7 @@
     <string name="settings_cache_note">WebView 缓存上限 100 MB · 退出应用时自动清理缓存和历史</string>
     <string name="clear_cache">一键清理缓存</string>
     <string name="cache_cleared">缓存与历史已清理</string>
-    <string name="settings_about">3.5.1</string>
+    <string name="settings_about">3.5.2</string>
     <string name="key_saved">API Key 已保存</string>
     <string name="key_missing">请先在设置中填写 DeepSeek API Key</string>
     <string name="ai_error">请求失败</string>
@@ -118,6 +118,11 @@
 
     <string name="settings_widgets_section">首页组件</string>
     <string name="settings_widgets_note">在首页放几张天气、地址、便签或格言卡片。不联网也能看便签和格言。</string>
+    <string name="weather_source">天气数据源</string>
+    <string name="weather_source_auto">自动（优先 wttr.in）</string>
+    <string name="weather_source_wttr">wttr.in</string>
+    <string name="weather_source_metno">MET Norway（备用源）</string>
+    <string name="weather_source_note">自动会先试 wttr.in，失败再切 MET Norway；也可以手动固定一个源。</string>
     <string name="settings_widgets_manage">管理组件</string>
     <string name="widgets_title">首页组件</string>
     <string name="widgets_hint">勾选后会出现在首页；点一行可以修改内容。</string>

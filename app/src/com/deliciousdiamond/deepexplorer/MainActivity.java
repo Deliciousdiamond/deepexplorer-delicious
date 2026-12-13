@@ -4399,6 +4399,12 @@ public class MainActivity extends Activity {
                 if (homeWidgets != null) homeWidgets.showManager();
             }
         });
+        settingsPage.findViewById(R.id.settings_weather_source).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showWeatherSourceDialog();
+            }
+        });
         settingsPage.findViewById(R.id.settings_clear).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -4415,6 +4421,47 @@ public class MainActivity extends Activity {
                 handler.postDelayed(this, 2500);
             }
         };
+    }
+
+    private String weatherSourceLabel() {
+        String source = SettingsStore.getWeatherSource(this);
+        if ("wttr".equals(source)) return getString(R.string.weather_source_wttr);
+        if ("metno".equals(source)) return getString(R.string.weather_source_metno);
+        return getString(R.string.weather_source_auto);
+    }
+
+    private void showWeatherSourceDialog() {
+        final String[] values = {"auto", "wttr", "metno"};
+        final String[] labels = {
+                getString(R.string.weather_source_auto),
+                getString(R.string.weather_source_wttr),
+                getString(R.string.weather_source_metno)
+        };
+        String current = SettingsStore.getWeatherSource(this);
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(current)) {
+                checked = i;
+                break;
+            }
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.weather_source)
+                .setMessage(R.string.weather_source_note)
+                .setSingleChoiceItems(labels, checked, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        SettingsStore.setWeatherSource(MainActivity.this, values[which]);
+                        Button button = settingsPage.findViewById(R.id.settings_weather_source);
+                        if (button != null) {
+                            button.setText(getString(R.string.weather_source) + "：" + weatherSourceLabel());
+                        }
+                        if (homeWidgets != null) homeWidgets.refresh();
+                        dialog.dismiss();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     void openWidgetManager() {
@@ -4437,6 +4484,8 @@ public class MainActivity extends Activity {
         }
         settingsKeyInput.setText(SettingsStore.getApiKey(this));
         settingsKeyInput.setSelection(settingsKeyInput.getText().length());
+        Button weatherSource = settingsPage.findViewById(R.id.settings_weather_source);
+        weatherSource.setText(getString(R.string.weather_source) + "：" + weatherSourceLabel());
         TextView about = settingsPage.findViewById(R.id.settings_about);
         about.setText(R.string.settings_about);
         updateStorageText();
