@@ -2,6 +2,16 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.5.0 — 2026-12-13
+
+- Empty home pages show a low-opacity watermark plus "在设置中增加你想要的组件".
+- Empty bookmark pages show the same kind of watermark with a short instruction.
+- Added a Todo widget: square card, edit one item per line, tap an item to animate it
+  to gray with a strikethrough, tap again to restore.
+- Note and Todo are square cards and pair up two per row; all cards gained a small
+  elevation for a softer 3D feel.
+- Removed the redundant Clock and Battery widgets.
+
 ## 3.4.2 — 2026-12-13
 
 - Weather city lookup now retries Chinese names with the 市 suffix when the geocoder

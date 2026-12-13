@@ -99,15 +99,46 @@ final class HomeWidgets {
         applyTypeface(container);
     }
 
-    /** Rebuilds every enabled card. Cheap enough to call when the home screen appears. */
+    /** Rebuilds every enabled card; square cards pair up two per row. */
     void refresh() {
         if (destroyed || container == null) return;
         container.removeAllViews();
-        for (WidgetStore.Item item : items) {
-            if (item == null || !item.enabled) continue;
-            View card = buildCard(item);
-            if (card != null) container.addView(card);
+        boolean any = false;
+        int i = 0;
+        while (i < items.length) {
+            WidgetStore.Item item = items[i];
+            if (item == null || !item.enabled) {
+                i++;
+                continue;
+            }
+            any = true;
+            if (isSquare(item)) {
+                LinearLayout row = new LinearLayout(activity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setWeightSum(2f);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rowParams.bottomMargin = dp(10);
+                row.setLayoutParams(rowParams);
+                addSquareCard(row, item);
+                WidgetStore.Item next = i + 1 < items.length ? items[i + 1] : null;
+                if (next != null && next.enabled && isSquare(next)) {
+                    addSquareCard(row, next);
+                    i += 2;
+                } else {
+                    View spacer = new View(activity);
+                    row.addView(spacer, new LinearLayout.LayoutParams(0,
+                            ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    i++;
+                }
+                container.addView(row);
+            } else {
+                View card = buildCard(item);
+                if (card != null) container.addView(card);
+                i++;
+            }
         }
+        if (!any) addEmptyState();
         WidgetStore.Item quote = WidgetStore.find(items, WidgetStore.QUOTE);
         if (quote != null && quote.enabled) {
             quotes.refreshQuote(false, new Runnable() {
@@ -117,6 +148,43 @@ final class HomeWidgets {
                 }
             });
         }
+    }
+
+    private boolean isSquare(WidgetStore.Item item) {
+        return WidgetStore.NOTE.equals(item.type) || WidgetStore.TODO.equals(item.type);
+    }
+
+    private void addSquareCard(LinearLayout row, WidgetStore.Item item) {
+        View card = buildCard(item);
+        if (card == null) return;
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        params.leftMargin = dp(4);
+        params.rightMargin = dp(4);
+        card.setLayoutParams(params);
+        row.addView(card);
+    }
+
+    private void addEmptyState() {
+        LinearLayout empty = new LinearLayout(activity);
+        empty.setOrientation(LinearLayout.VERTICAL);
+        empty.setGravity(Gravity.CENTER_HORIZONTAL);
+        empty.setPadding(0, dp(54), 0, dp(18));
+        ImageView mark = new ImageView(activity);
+        mark.setImageResource(R.drawable.ic_ai);
+        mark.setImageTintList(android.content.res.ColorStateList.valueOf(
+                color(R.color.on_surface_variant)));
+        mark.setAlpha(0.10f);
+        empty.addView(mark, new LinearLayout.LayoutParams(dp(96), dp(96)));
+        TextView title = text(activity.getString(R.string.home_empty_widgets), 13f,
+                color(R.color.on_surface_variant), false);
+        title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleParams.topMargin = dp(10);
+        empty.addView(title, titleParams);
+        container.addView(empty, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     void destroy() {
@@ -140,8 +208,7 @@ final class HomeWidgets {
         if (WidgetStore.ADDRESS.equals(item.type)) return buildAddressCard(item);
         if (WidgetStore.NOTE.equals(item.type)) return buildNoteCard(item);
         if (WidgetStore.QUOTE.equals(item.type)) return buildQuoteCard(item);
-        if (WidgetStore.CLOCK.equals(item.type)) return buildClockCard();
-        if (WidgetStore.BATTERY.equals(item.type)) return buildBatteryCard();
+        if (WidgetStore.TODO.equals(item.type)) return buildTodoCard(item);
         return null;
     }
 
@@ -150,6 +217,7 @@ final class HomeWidgets {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.bg_widget_card);
         card.setPadding(dp(16), dp(13), dp(16), dp(13));
+        card.setElevation(dp(2));
         card.setClickable(true);
         card.setFocusable(true);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -190,6 +258,7 @@ final class HomeWidgets {
         root.setLayoutParams(rootParams);
         root.setClickable(true);
         root.setFocusable(true);
+        root.setElevation(dp(2));
         GradientDrawable background = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM, weatherPalette(kind));
         background.setCornerRadius(0f);
@@ -374,6 +443,7 @@ final class HomeWidgets {
 
     private LinearLayout buildNoteCard(final WidgetStore.Item item) {
         final LinearLayout card = baseCard();
+        card.setMinimumHeight(dp(148));
         card.addView(text(activity.getString(R.string.widget_note), 11f,
                 color(R.color.on_surface_variant), false));
         String body = item.value == null ? "" : item.value.trim();
@@ -480,6 +550,111 @@ final class HomeWidgets {
         return card;
     }
 
+    private View buildTodoCard(final WidgetStore.Item item) {
+        final LinearLayout card = baseCard();
+        card.setMinimumHeight(dp(148));
+        TextView label = text(activity.getString(R.string.widget_todo), 11f,
+                color(R.color.on_surface_variant), false);
+        card.addView(label);
+
+        String[] lines = (item.value == null ? "" : item.value).split("\n");
+        int shown = 0;
+        for (int i = 0; i < lines.length && shown < 4; i++) {
+            final String line = lines[i].trim();
+            if (line.isEmpty()) continue;
+            shown++;
+            final int index = i;
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(5), 0, 0);
+            row.setClickable(true);
+            TextView bullet = text(isDone(item.done, index) ? "●" : "○", 12f,
+                    isDone(item.done, index) ? color(R.color.on_surface_variant) : accentColor, false);
+            row.addView(bullet);
+            final TextView task = text(line, 13f, color(R.color.on_surface), false);
+            task.setSingleLine(true);
+            task.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams taskParams = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            taskParams.leftMargin = dp(7);
+            row.addView(task, taskParams);
+            applyTodoStyle(task, isDone(item.done, index));
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    final boolean done = !isDone(item.done, index);
+                    item.done = setDone(item.done, index, done);
+                    WidgetStore.save(activity, items);
+                    bullet.setText(done ? "●" : "○");
+                    bullet.setTextColor(done ? color(R.color.on_surface_variant) : accentColor);
+                    if (done) {
+                        task.animate().alpha(0.5f).setDuration(140).withEndAction(new Runnable() {
+                            @Override
+                            public void run() {
+                                applyTodoStyle(task, true);
+                            }
+                        }).start();
+                    } else {
+                        applyTodoStyle(task, false);
+                        task.setAlpha(0.5f);
+                        task.animate().alpha(1f).setDuration(140).start();
+                    }
+                }
+            });
+            card.addView(row);
+        }
+        if (shown == 0) {
+            TextView empty = text(activity.getString(R.string.widget_todo_empty), 12f,
+                    color(R.color.on_surface_variant), false);
+            empty.setPadding(0, dp(8), 0, 0);
+            card.addView(empty);
+        }
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showEditor(item);
+            }
+        });
+        return card;
+    }
+
+    private void applyTodoStyle(TextView view, boolean done) {
+        view.setTextColor(done ? color(R.color.on_surface_variant) : color(R.color.on_surface));
+        int flags = view.getPaintFlags();
+        if (done) flags |= android.graphics.Paint.STRIKE_THRU_TEXT_FLAG;
+        else flags &= ~android.graphics.Paint.STRIKE_THRU_TEXT_FLAG;
+        view.setPaintFlags(flags);
+        view.setAlpha(done ? 0.55f : 1f);
+    }
+
+    private static boolean isDone(String done, int index) {
+        if (done == null || done.isEmpty()) return false;
+        for (String part : done.split(",")) {
+            try {
+                if (Integer.parseInt(part.trim()) == index) return true;
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static String setDone(String done, int index, boolean value) {
+        java.util.TreeSet<Integer> set = new java.util.TreeSet<>();
+        if (done != null && !done.isEmpty()) {
+            for (String part : done.split(",")) {
+                try { set.add(Integer.parseInt(part.trim())); } catch (Throwable ignored) { }
+            }
+        }
+        if (value) set.add(index); else set.remove(index);
+        StringBuilder out = new StringBuilder();
+        for (int valueIndex : set) {
+            if (out.length() > 0) out.append(',');
+            out.append(valueIndex);
+        }
+        return out.toString();
+    }
+
     private String hostOf(String url) {
         try {
             String host = Uri.parse(url).getHost();
@@ -544,8 +719,7 @@ final class HomeWidgets {
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (!WidgetStore.QUOTE.equals(item.type) && !WidgetStore.CLOCK.equals(item.type)
-                        && !WidgetStore.BATTERY.equals(item.type)) {
+                if (!WidgetStore.QUOTE.equals(item.type)) {
                     showEditor(item);
                 }
             }
@@ -641,8 +815,7 @@ final class HomeWidgets {
         if (WidgetStore.ADDRESS.equals(item.type)) return activity.getString(R.string.widget_address);
         if (WidgetStore.NOTE.equals(item.type)) return activity.getString(R.string.widget_note);
         if (WidgetStore.QUOTE.equals(item.type)) return activity.getString(R.string.widget_quote);
-        if (WidgetStore.CLOCK.equals(item.type)) return activity.getString(R.string.widget_clock);
-        return activity.getString(R.string.widget_battery);
+        return activity.getString(R.string.widget_todo);
     }
 
     /** Keeps the manager rows in sync after an edit, without closing the dialog. */
@@ -670,15 +843,17 @@ final class HomeWidgets {
             return body.length() > 40 ? body.substring(0, 40) + "…" : body;
         }
         if (WidgetStore.QUOTE.equals(item.type)) return activity.getString(R.string.widget_quote_summary);
-        if (WidgetStore.CLOCK.equals(item.type)) return activity.getString(R.string.widget_clock_summary);
-        return activity.getString(R.string.widget_battery_summary);
+        if (WidgetStore.TODO.equals(item.type)) {
+            String body = item.value == null ? "" : item.value.trim().replace('\n', ' ');
+            return body.isEmpty() ? activity.getString(R.string.widget_todo_empty) : body;
+        }
+        return activity.getString(R.string.widget_note_summary);
     }
 
     // --------------------------------------------------------------- editor
 
     private void showEditor(final WidgetStore.Item item) {
-        if (WidgetStore.QUOTE.equals(item.type) || WidgetStore.CLOCK.equals(item.type)
-                || WidgetStore.BATTERY.equals(item.type)) return;
+        if (WidgetStore.QUOTE.equals(item.type)) return;
         final Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(R.layout.dialog_widget_edit);
@@ -710,6 +885,18 @@ final class HomeWidgets {
             fieldB.setMinLines(1);
             fieldB.setMaxLines(1);
             setFieldHeight(fieldB, dp(50));
+        } else if (WidgetStore.TODO.equals(item.type)) {
+            labelA.setText(R.string.widget_todo_label);
+            fieldA.setText(item.value);
+            fieldA.setHint(R.string.widget_todo_hint);
+            fieldA.setSingleLine(false);
+            fieldA.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            fieldA.setMinLines(4);
+            fieldA.setMaxLines(8);
+            fieldA.setGravity(Gravity.TOP | Gravity.START);
+            setFieldHeight(fieldA, ViewGroup.LayoutParams.WRAP_CONTENT);
+            labelB.setVisibility(View.GONE);
+            fieldB.setVisibility(View.GONE);
         } else {
             labelA.setText(R.string.widget_note_label);
             fieldA.setText(item.value);
@@ -748,6 +935,9 @@ final class HomeWidgets {
                     }
                     item.title = a.isEmpty() ? hostOf(b) : a;
                     item.value = b;
+                } else if (WidgetStore.TODO.equals(item.type)) {
+                    item.value = fieldA.getText().toString();
+                    item.done = "";
                 } else {
                     item.value = fieldA.getText().toString();
                 }

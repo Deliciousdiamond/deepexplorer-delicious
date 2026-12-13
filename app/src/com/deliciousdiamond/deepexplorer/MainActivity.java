@@ -4033,12 +4033,20 @@ public class MainActivity extends Activity {
 
         final List<BookmarkStore.Item> items = BookmarkStore.list(this);
         if (items.isEmpty()) {
+            ImageView mark = new ImageView(this);
+            mark.setImageResource(R.drawable.ic_ai);
+            mark.setImageTintList(android.content.res.ColorStateList.valueOf(colorOnSurfaceVariant));
+            mark.setAlpha(0.10f);
+            LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(96), dp(96));
+            markParams.gravity = Gravity.CENTER_HORIZONTAL;
+            markParams.topMargin = dp(56);
+            list.addView(mark, markParams);
             TextView empty = new TextView(this);
             empty.setText(R.string.bookmarks_empty);
             empty.setTextColor(colorOnSurfaceVariant);
             empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             empty.setGravity(Gravity.CENTER);
-            empty.setPadding(dp(12), dp(48), dp(12), dp(48));
+            empty.setPadding(dp(12), dp(12), dp(12), dp(48));
             list.addView(empty);
             return;
         }

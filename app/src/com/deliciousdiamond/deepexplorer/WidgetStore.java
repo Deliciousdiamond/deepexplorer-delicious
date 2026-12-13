@@ -18,10 +18,9 @@ final class WidgetStore {
     static final String ADDRESS = "address";
     static final String NOTE = "note";
     static final String QUOTE = "quote";
-    static final String CLOCK = "clock";
-    static final String BATTERY = "battery";
+    static final String TODO = "todo";
 
-    static final String[] ORDER = {WEATHER, ADDRESS, NOTE, QUOTE, CLOCK, BATTERY};
+    static final String[] ORDER = {WEATHER, ADDRESS, QUOTE, NOTE, TODO};
 
     private static final String FILE = "deepexplorer_widgets";
     private static final String KEY_ITEMS = "items";
@@ -31,6 +30,7 @@ final class WidgetStore {
         boolean enabled;
         String title = "";
         String value = "";
+        String done = "";
 
         Item(String type) {
             this.type = type;
@@ -55,15 +55,13 @@ final class WidgetStore {
         address.title = "GitHub";
         address.value = "https://github.com";
 
-        Item note = items[2];
-
-        Item quote = items[3];
+        Item quote = items[2];
         // One quiet default card makes the feature discoverable without any setup.
         quote.enabled = true;
 
-        // New cards stay off until the user picks them in 管理组件.
-        items[4] = new Item(CLOCK);
-        items[5] = new Item(BATTERY);
+        Item note = items[3];
+        Item todo = items[4];
+        todo.enabled = false;
         return items;
     }
 
@@ -81,6 +79,7 @@ final class WidgetStore {
                 item.enabled = object.optBoolean("enabled", item.enabled);
                 item.title = object.optString("title", item.title);
                 item.value = object.optString("value", item.value);
+                item.done = object.optString("done", item.done);
             }
         } catch (Throwable ignored) {
         }
@@ -98,6 +97,7 @@ final class WidgetStore {
                 object.put("enabled", item.enabled);
                 object.put("title", item.title == null ? "" : item.title);
                 object.put("value", item.value == null ? "" : item.value);
+                object.put("done", item.done == null ? "" : item.done);
                 array.put(object);
             }
             prefs(context).edit().putString(KEY_ITEMS, array.toString()).apply();
