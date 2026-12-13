@@ -258,13 +258,13 @@ public class MainActivity extends Activity {
     private View searchDivider;
     private ImageView engineChevron;
     private int colorOutline;
+    private int colorBg;
     private boolean searchGradientActive;
     private PopupWindow enginePopup;
     private PopupWindow menuPopup;
     private PopupWindow aiQuickPopup;
     private boolean findActive;
 
-    private int colorBg;
     private int colorSurface;
     private int colorPrimary;
     private int colorOnSurface;
@@ -274,11 +274,6 @@ public class MainActivity extends Activity {
     private String currentFontCss;
 
     private enum Mode { HOME, BROWSER, AI }
-
-    @Override
-    protected void attachBaseContext(Context newBase) {
-        super.attachBaseContext(LocaleHelper.wrap(newBase));
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -475,7 +470,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.nav_tabs).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showTabsDialog();
+                showTabsPage();
             }
         });
         bindNavBounce(findViewById(R.id.nav_back), backIcon);
@@ -645,55 +640,59 @@ public class MainActivity extends Activity {
         updateChrome();
     }
 
-    private void showTabsDialog() {
-        if (tabsDialog != null && tabsDialog.isShowing()) return;
-        final Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_tabs);
-        dialog.setCanceledOnTouchOutside(true);
-        tabsDialog = dialog;
+    private void showTabsPage() {
+        if (pageVisible && "tabs".equals(pageKind)) return;
+        openPage(R.string.tab_title, "tabs");
 
-        final ListView list = dialog.findViewById(R.id.tabs_list);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(4), dp(16), dp(18));
+
+        final ListView list = new ListView(this);
+        list.setDivider(null);
+        list.setDividerHeight(dp(8));
+        list.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        list.setVerticalScrollBarEnabled(false);
         tabAdapter = new TabAdapter(this, tabs, currentTab == null ? 0 : currentTab.id,
                 new TabAdapter.Listener() {
                     @Override
                     public void onSelect(BrowserTab tab) {
                         showTab(tab);
-                        dialog.dismiss();
+                        closePage();
                     }
 
                     @Override
                     public void onClose(BrowserTab tab) {
                         closeTab(tab);
-                        if (tabAdapter != null) tabAdapter.setCurrentId(currentTab == null ? 0 : currentTab.id);
+                        if (tabAdapter != null) {
+                            tabAdapter.setCurrentId(currentTab == null ? 0 : currentTab.id);
+                        }
                     }
                 });
         list.setAdapter(tabAdapter);
+        root.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        dialog.findViewById(R.id.tabs_new).setOnClickListener(new View.OnClickListener() {
+        Button newTab = new Button(this);
+        newTab.setText(R.string.new_tab);
+        newTab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        newTab.setTextColor(colorPrimary);
+        newTab.setAllCaps(false);
+        newTab.setBackgroundResource(R.drawable.bg_button_tonal);
+        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        buttonParams.topMargin = dp(8);
+        root.addView(newTab, buttonParams);
+        newTab.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 BrowserTab tab = createTab(true);
-                if (tab != null) dialog.dismiss();
-            }
-        });
-        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
-            @Override
-            public void onDismiss(android.content.DialogInterface d) {
-                tabsDialog = null;
-                tabAdapter = null;
+                if (tab != null) closePage();
             }
         });
 
-        dialog.show();
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            window.setDimAmount(0.45f);
-            DisplayMetrics dm = getResources().getDisplayMetrics();
-            window.setLayout((int) (dm.widthPixels * 0.92f), (int) (dm.heightPixels * 0.72f));
-        }
+        pageContent.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     private void updateTabBadge() {
@@ -1124,6 +1123,7 @@ public class MainActivity extends Activity {
         colorPrimary = night ? THEME_PRIMARY_DARK[index] : THEME_PRIMARY_LIGHT[index];
         colorAccent = night ? THEME_ACCENT_DARK[index] : THEME_ACCENT_LIGHT[index];
         int[] bg = night ? THEME_BG_DARK[index] : THEME_BG_LIGHT[index];
+        colorBg = bg[0];
         if (root != null) {
             root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, bg));
         }
@@ -2291,7 +2291,7 @@ public class MainActivity extends Activity {
     }
 
     private String localizeErrorPage(String html) {
-        String lang = LocaleHelper.htmlLang(LocaleHelper.getLanguage(this));
+        String lang = "zh-CN";
         return html.replace("<html lang=\"zh-CN\">", "<html lang=\"" + lang + "\">")
                 .replace("网络连接超时", getString(R.string.network_diag_title))
                 .replace("无法连接到该网站。请检查您的代理或防火墙设置。",
@@ -3914,12 +3914,6 @@ public class MainActivity extends Activity {
                 showDownloadsDialog();
             }
         }));
-        panel.addView(menuRow(R.drawable.ic_globe, getString(R.string.language), false, new Runnable() {
-            @Override
-            public void run() {
-                showLanguageDialog(null);
-            }
-        }));
         panel.addView(menuRow(R.drawable.ic_palette, getString(R.string.appearance), false, new Runnable() {
             @Override
             public void run() {
@@ -4223,6 +4217,10 @@ public class MainActivity extends Activity {
         if (modelField != null) modelField.setVisibility(visibility);
     }
 
+    int themeBackgroundColor() {
+        return colorBg;
+    }
+
     private void showUrlEditor() {
         if (mode != Mode.BROWSER || currentTab == null) return;
         hideKeyboard();
@@ -4279,41 +4277,6 @@ public class MainActivity extends Activity {
             clipboard.setPrimaryClip(android.content.ClipData.newPlainText("url", text));
             Toast.makeText(this, R.string.url_copied, Toast.LENGTH_SHORT).show();
         }
-    }
-
-    private void showLanguageDialog(final Dialog settings) {
-        final String[] codes = LocaleHelper.codes();
-        String current = LocaleHelper.getLanguage(this);
-        int checked = 0;
-        for (int i = 0; i < codes.length; i++) {
-            if (codes[i].equals(current)) {
-                checked = i;
-                break;
-            }
-        }
-        String[] labels = new String[codes.length];
-        for (int i = 0; i < codes.length; i++) labels[i] = LocaleHelper.label(this, codes[i]);
-        final int[] choice = {checked};
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(R.string.language)
-                .setMessage(R.string.language_note)
-                .setSingleChoiceItems(labels, checked,
-                        new android.content.DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(android.content.DialogInterface dialog, int which) {
-                                choice[0] = which;
-                            }
-                        })
-                .setPositiveButton(R.string.save, new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        LocaleHelper.setLanguage(MainActivity.this, codes[choice[0]]);
-                        if (settings != null) settings.dismiss();
-                        recreate();
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
     }
 
     private void setupPageOverlay() {
@@ -4419,12 +4382,6 @@ public class MainActivity extends Activity {
                 if (homeWidgets != null) homeWidgets.showManager();
             }
         });
-        settingsPage.findViewById(R.id.settings_language).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showLanguageDialog(null);
-            }
-        });
         settingsPage.findViewById(R.id.settings_clear).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -4451,9 +4408,6 @@ public class MainActivity extends Activity {
         }
         settingsKeyInput.setText(SettingsStore.getApiKey(this));
         settingsKeyInput.setSelection(settingsKeyInput.getText().length());
-        Button languageButton = settingsPage.findViewById(R.id.settings_language);
-        languageButton.setText(getString(R.string.language) + "："
-                + LocaleHelper.label(this, LocaleHelper.getLanguage(this)));
         TextView about = settingsPage.findViewById(R.id.settings_about);
         about.setText(R.string.settings_about);
         updateStorageText();

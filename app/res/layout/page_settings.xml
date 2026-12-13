@@ -184,46 +184,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:text="@string/language"
-                android:textColor="@color/primary"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/settings_language"
-                android:layout_width="wrap_content"
-                android:layout_height="42dp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_button_tonal"
-                android:fontFamily="sans-serif-medium"
-                android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
-                android:stateListAnimator="@null"
-                android:text="@string/language"
-                android:textAllCaps="false"
-                android:textColor="@color/primary"
-                android:textSize="13sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
-                android:text="@string/language_note"
-                android:textColor="@color/on_surface_variant"
-                android:textSize="11sp" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="22dp"
-                android:layout_marginBottom="18dp"
-                android:background="@color/outline" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
                 android:text="@string/settings_storage_section"
                 android:textColor="@color/primary"
                 android:textSize="12sp" />

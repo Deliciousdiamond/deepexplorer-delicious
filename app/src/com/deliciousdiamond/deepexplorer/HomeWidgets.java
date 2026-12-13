@@ -2,11 +2,15 @@ package com.deliciousdiamond.deepexplorer;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
@@ -20,6 +24,8 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -133,6 +139,8 @@ final class HomeWidgets {
         if (WidgetStore.ADDRESS.equals(item.type)) return buildAddressCard(item);
         if (WidgetStore.NOTE.equals(item.type)) return buildNoteCard(item);
         if (WidgetStore.QUOTE.equals(item.type)) return buildQuoteCard(item);
+        if (WidgetStore.CLOCK.equals(item.type)) return buildClockCard();
+        if (WidgetStore.BATTERY.equals(item.type)) return buildBatteryCard();
         return null;
     }
 
@@ -163,10 +171,45 @@ final class HomeWidgets {
         return activity.getResources().getColor(id);
     }
 
-    private LinearLayout buildWeatherCard(final WidgetStore.Item item) {
-        final LinearLayout card = baseCard();
+    private View buildWeatherCard(final WidgetStore.Item item) {
         String city = item.title == null || item.title.trim().isEmpty()
                 ? activity.getString(R.string.weather_default_city) : item.title.trim();
+
+        Weather weather = readWeather();
+        boolean fresh = weather != null && weather.city.equals(city)
+                && System.currentTimeMillis() - weather.time < WEATHER_TTL_MS;
+        boolean failed = weatherErrorCity != null && weatherErrorCity.equals(city)
+                && System.currentTimeMillis() - weatherErrorAt < WEATHER_RETRY_MS;
+        int kind = weather != null && weather.city.equals(city) ? weather.kind : KIND_UNKNOWN;
+
+        FrameLayout root = new FrameLayout(activity);
+        LinearLayout.LayoutParams rootParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rootParams.bottomMargin = dp(10);
+        root.setLayoutParams(rootParams);
+        root.setClickable(true);
+        root.setFocusable(true);
+        GradientDrawable background = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, weatherPalette(kind));
+        background.setCornerRadius(0f);
+        background.setStroke(dp(1), color(R.color.outline));
+        root.setBackground(background);
+
+        ImageView watermark = new ImageView(activity);
+        watermark.setImageResource(weatherIcon(kind));
+        watermark.setImageTintList(android.content.res.ColorStateList.valueOf(
+                color(R.color.on_surface)));
+        watermark.setAlpha(0.13f);
+        FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(
+                dp(92), dp(92), Gravity.BOTTOM | Gravity.END);
+        markParams.setMargins(0, 0, dp(8), 0);
+        root.addView(watermark, markParams);
+
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(13), dp(16), dp(13));
+        root.addView(card, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout header = new LinearLayout(activity);
         header.setOrientation(LinearLayout.HORIZONTAL);
@@ -179,12 +222,6 @@ final class HomeWidgets {
                 10f, color(R.color.on_surface_variant), false);
         header.addView(hint);
         card.addView(header);
-
-        Weather weather = readWeather();
-        boolean fresh = weather != null && weather.city.equals(city)
-                && System.currentTimeMillis() - weather.time < WEATHER_TTL_MS;
-        boolean failed = weatherErrorCity != null && weatherErrorCity.equals(city)
-                && System.currentTimeMillis() - weatherErrorAt < WEATHER_RETRY_MS;
 
         if (weather != null && weather.city.equals(city) && !weather.place.isEmpty()) {
             TextView placeView = text(weather.place, 10f, color(R.color.on_surface_variant), false);
@@ -234,7 +271,7 @@ final class HomeWidgets {
             card.addView(meta);
         }
 
-        card.setOnClickListener(new View.OnClickListener() {
+        root.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 if (weatherErrorCode == WEATHER_ERROR_CITY) {
@@ -249,7 +286,50 @@ final class HomeWidgets {
         });
 
         if (!fresh) loadWeather(item);
-        return card;
+        return root;
+    }
+
+    private int[] weatherPalette(int kind) {
+        int base0;
+        int base1;
+        switch (kind) {
+            case KIND_SUN:
+                base0 = 0xFFFFF4D6; base1 = 0xFFFFDFA0; break;
+            case KIND_CLOUD:
+                base0 = 0xFFF1F3F4; base1 = 0xFFDDE2E6; break;
+            case KIND_RAIN:
+                base0 = 0xFFE3F0FF; base1 = 0xFFC6DDF7; break;
+            case KIND_SNOW:
+                base0 = 0xFFF2F8FF; base1 = 0xFFDDEBF8; break;
+            case KIND_THUNDER:
+                base0 = 0xFFEAE4F6; base1 = 0xFFD5C9E9; break;
+            case KIND_FOG:
+                base0 = 0xFFECEFF1; base1 = 0xFFD8DEE2; break;
+            default:
+                base0 = 0xFFF5F6F8; base1 = 0xFFE9EDF0; break;
+        }
+        int bg = activity.themeBackgroundColor();
+        return new int[]{blend(base0, bg, 0.72f), blend(base1, bg, 0.78f)};
+    }
+
+    private int weatherIcon(int kind) {
+        switch (kind) {
+            case KIND_SUN: return R.drawable.ic_weather_sun;
+            case KIND_CLOUD: return R.drawable.ic_weather_cloud;
+            case KIND_RAIN: return R.drawable.ic_weather_rain;
+            case KIND_SNOW: return R.drawable.ic_weather_snow;
+            case KIND_THUNDER: return R.drawable.ic_weather_thunder;
+            case KIND_FOG: return R.drawable.ic_weather_fog;
+            default: return R.drawable.ic_weather_cloud;
+        }
+    }
+
+    private static int blend(int from, int to, float amount) {
+        float a = Math.max(0f, Math.min(1f, amount));
+        int r = (int) (((from >> 16) & 0xFF) + (((to >> 16) & 0xFF) - ((from >> 16) & 0xFF)) * a);
+        int g = (int) (((from >> 8) & 0xFF) + (((to >> 8) & 0xFF) - ((from >> 8) & 0xFF)) * a);
+        int b = (int) ((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * a);
+        return Color.rgb(r, g, b);
     }
 
     private LinearLayout buildAddressCard(final WidgetStore.Item item) {
@@ -306,6 +386,62 @@ final class HomeWidgets {
             @Override
             public void onClick(View v) {
                 showEditor(item);
+            }
+        });
+        return card;
+    }
+
+    private LinearLayout buildClockCard() {
+        final LinearLayout card = baseCard();
+        String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+        String date = new SimpleDateFormat("M月d日 EEEE", Locale.getDefault()).format(new Date());
+        card.addView(text(time, 34f, accentColor, true));
+        TextView day = text(date, 11f, color(R.color.on_surface_variant), false);
+        day.setPadding(0, dp(2), 0, 0);
+        card.addView(day);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                refresh();
+            }
+        });
+        return card;
+    }
+
+    private LinearLayout buildBatteryCard() {
+        final LinearLayout card = baseCard();
+        int percent = -1;
+        int status = BatteryManager.BATTERY_STATUS_UNKNOWN;
+        try {
+            Intent battery = activity.registerReceiver(null,
+                    new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (battery != null) {
+                int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                if (level >= 0 && scale > 0) percent = Math.round(level * 100f / scale);
+                status = battery.getIntExtra(BatteryManager.EXTRA_STATUS,
+                        BatteryManager.BATTERY_STATUS_UNKNOWN);
+            }
+        } catch (Throwable ignored) {
+        }
+        card.addView(text(percent >= 0 ? percent + "%" : "--", 34f, accentColor, true));
+        String detail;
+        if (percent < 0) {
+            detail = activity.getString(R.string.widget_battery_unknown);
+        } else if (status == BatteryManager.BATTERY_STATUS_FULL) {
+            detail = activity.getString(R.string.widget_battery_full);
+        } else if (status == BatteryManager.BATTERY_STATUS_CHARGING) {
+            detail = activity.getString(R.string.widget_battery_charging);
+        } else {
+            detail = activity.getString(R.string.widget_battery);
+        }
+        TextView sub = text(detail, 11f, color(R.color.on_surface_variant), false);
+        sub.setPadding(0, dp(2), 0, 0);
+        card.addView(sub);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                refresh();
             }
         });
         return card;
@@ -382,30 +518,31 @@ final class HomeWidgets {
         View row = activity.getLayoutInflater().inflate(R.layout.item_widget, null, false);
         TextView title = row.findViewById(R.id.widget_row_title);
         TextView sub = row.findViewById(R.id.widget_row_sub);
-        CheckBox check = row.findViewById(R.id.widget_row_check);
+        final ImageView plus = row.findViewById(R.id.widget_row_plus);
+        final ImageView check = row.findViewById(R.id.widget_row_check);
+        final ImageView trash = row.findViewById(R.id.widget_row_trash);
 
         title.setText(titleOf(item));
         sub.setText(summaryOf(item));
-        check.setChecked(item.enabled);
-        check.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+        applyToggleState(item, plus, check, trash);
+
+        plus.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
-                item.enabled = isChecked;
-                WidgetStore.save(activity, items);
-                refresh();
-                Toast.makeText(activity, isChecked ? R.string.widget_enabled : R.string.widget_disabled,
-                        Toast.LENGTH_SHORT).show();
+            public void onClick(View v) {
+                setWidgetEnabled(item, true, plus, check, trash);
             }
         });
-
+        trash.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setWidgetEnabled(item, false, plus, check, trash);
+            }
+        });
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (WidgetStore.QUOTE.equals(item.type)) {
-                    // Quotes have nothing to configure; tapping the row flips the switch.
-                    CheckBox box = v.findViewById(R.id.widget_row_check);
-                    box.setChecked(!box.isChecked());
-                } else {
+                if (!WidgetStore.QUOTE.equals(item.type) && !WidgetStore.CLOCK.equals(item.type)
+                        && !WidgetStore.BATTERY.equals(item.type)) {
                     showEditor(item);
                 }
             }
@@ -413,11 +550,96 @@ final class HomeWidgets {
         return row;
     }
 
+    private void applyToggleState(WidgetStore.Item item, ImageView plus,
+                                  ImageView check, ImageView trash) {
+        boolean on = item.enabled;
+        plus.setVisibility(on ? View.GONE : View.VISIBLE);
+        plus.setAlpha(1f);
+        plus.setScaleX(1f);
+        plus.setScaleY(1f);
+        plus.setRotation(0f);
+        check.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        check.setAlpha(on ? 1f : 0f);
+        check.setScaleX(on ? 1f : 0.4f);
+        check.setScaleY(on ? 1f : 0.4f);
+        check.setTranslationX(on ? -dp(36) : 0f);
+        trash.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        trash.setAlpha(on ? 1f : 0f);
+        trash.setScaleX(on ? 1f : 0.6f);
+        trash.setScaleY(on ? 1f : 0.6f);
+    }
+
+    private void setWidgetEnabled(final WidgetStore.Item item, final boolean enabled,
+                                  final ImageView plus, final ImageView check,
+                                  final ImageView trash) {
+        if (item.enabled == enabled) return;
+        item.enabled = enabled;
+        WidgetStore.save(activity, items);
+        refresh();
+        Toast.makeText(activity, enabled ? R.string.widget_enabled : R.string.widget_disabled,
+                Toast.LENGTH_SHORT).show();
+        if (enabled) {
+            plus.animate().alpha(0f).scaleX(0f).scaleY(0f).rotation(90f)
+                    .setDuration(140).withEndAction(new Runnable() {
+                        @Override
+                        public void run() {
+                            plus.setVisibility(View.GONE);
+                            check.setVisibility(View.VISIBLE);
+                            check.setAlpha(0f);
+                            check.setScaleX(0.4f);
+                            check.setScaleY(0.4f);
+                            check.setTranslationX(0f);
+                            trash.setVisibility(View.VISIBLE);
+                            trash.setAlpha(0f);
+                            trash.setScaleX(0.6f);
+                            trash.setScaleY(0.6f);
+                            check.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160)
+                                    .withEndAction(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            check.animate().translationX(-dp(36)).setDuration(120).start();
+                                        }
+                                    }).start();
+                            trash.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start();
+                        }
+                    }).start();
+        } else {
+            trash.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(120)
+                    .withEndAction(new Runnable() {
+                        @Override
+                        public void run() {
+                            trash.setVisibility(View.INVISIBLE);
+                        }
+                    }).start();
+            check.animate().translationX(0f).setDuration(110).withEndAction(new Runnable() {
+                @Override
+                public void run() {
+                    check.animate().alpha(0f).scaleX(0.4f).scaleY(0.4f).setDuration(120)
+                            .withEndAction(new Runnable() {
+                                @Override
+                                public void run() {
+                                    check.setVisibility(View.INVISIBLE);
+                                }
+                            }).start();
+                    plus.setVisibility(View.VISIBLE);
+                    plus.setAlpha(0f);
+                    plus.setScaleX(0.4f);
+                    plus.setScaleY(0.4f);
+                    plus.setRotation(-90f);
+                    plus.animate().alpha(1f).scaleX(1f).scaleY(1f).rotation(0f)
+                            .setDuration(180).start();
+                }
+            }).start();
+        }
+    }
+
     private String titleOf(WidgetStore.Item item) {
         if (WidgetStore.WEATHER.equals(item.type)) return activity.getString(R.string.widget_weather);
         if (WidgetStore.ADDRESS.equals(item.type)) return activity.getString(R.string.widget_address);
         if (WidgetStore.NOTE.equals(item.type)) return activity.getString(R.string.widget_note);
-        return activity.getString(R.string.widget_quote);
+        if (WidgetStore.QUOTE.equals(item.type)) return activity.getString(R.string.widget_quote);
+        if (WidgetStore.CLOCK.equals(item.type)) return activity.getString(R.string.widget_clock);
+        return activity.getString(R.string.widget_battery);
     }
 
     /** Keeps the manager rows in sync after an edit, without closing the dialog. */
@@ -444,13 +666,16 @@ final class HomeWidgets {
             if (body.isEmpty()) return activity.getString(R.string.weather_no_content);
             return body.length() > 40 ? body.substring(0, 40) + "…" : body;
         }
-        return activity.getString(R.string.widget_quote_summary);
+        if (WidgetStore.QUOTE.equals(item.type)) return activity.getString(R.string.widget_quote_summary);
+        if (WidgetStore.CLOCK.equals(item.type)) return activity.getString(R.string.widget_clock_summary);
+        return activity.getString(R.string.widget_battery_summary);
     }
 
     // --------------------------------------------------------------- editor
 
     private void showEditor(final WidgetStore.Item item) {
-        if (WidgetStore.QUOTE.equals(item.type)) return;
+        if (WidgetStore.QUOTE.equals(item.type) || WidgetStore.CLOCK.equals(item.type)
+                || WidgetStore.BATTERY.equals(item.type)) return;
         final Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(R.layout.dialog_widget_edit);
@@ -569,6 +794,7 @@ final class HomeWidgets {
         double temperature;
         String description = "";
         String place = "";
+        int kind;
         long time;
     }
 
@@ -660,7 +886,9 @@ final class HomeWidgets {
         if (Double.isNaN(temperature)) return null;
         Weather weather = new Weather();
         weather.temperature = temperature;
-        weather.description = describeWeather(current.optInt("weatherCode", -1));
+        int code = current.optInt("weatherCode", -1);
+        weather.description = describeWeather(code);
+        weather.kind = kindFromWeatherCode(code);
         weather.time = System.currentTimeMillis();
         return weather;
     }
@@ -692,6 +920,7 @@ final class HomeWidgets {
         Weather weather = new Weather();
         weather.temperature = temperature;
         weather.description = describeMetNo(symbol);
+        weather.kind = kindFromMetNo(symbol);
         weather.time = System.currentTimeMillis();
         return weather;
     }
@@ -792,6 +1021,40 @@ final class HomeWidgets {
     }
 
     /** Maps the WWO condition codes returned by wttr.in to short Chinese labels. */
+    private static final int KIND_UNKNOWN = 0;
+    private static final int KIND_SUN = 1;
+    private static final int KIND_CLOUD = 2;
+    private static final int KIND_RAIN = 3;
+    private static final int KIND_SNOW = 4;
+    private static final int KIND_THUNDER = 5;
+    private static final int KIND_FOG = 6;
+
+    private int kindFromWeatherCode(int code) {
+        switch (code) {
+            case 113: return KIND_SUN;
+            case 116: case 119: case 122: return KIND_CLOUD;
+            case 143: case 248: case 260: return KIND_FOG;
+            case 176: case 263: case 266: case 293: case 296: case 299:
+            case 302: case 305: case 308: case 353: case 356: case 359: return KIND_RAIN;
+            case 179: case 182: case 185: case 227: case 230: case 320: case 323:
+            case 326: case 329: case 332: case 335: case 338: case 350: case 368:
+            case 371: case 374: case 377: return KIND_SNOW;
+            case 200: case 386: case 389: case 392: case 395: return KIND_THUNDER;
+            default: return KIND_UNKNOWN;
+        }
+    }
+
+    private int kindFromMetNo(String symbol) {
+        String code = symbol == null ? "" : symbol.toLowerCase(Locale.US);
+        if (code.contains("thunder")) return KIND_THUNDER;
+        if (code.contains("snow") || code.contains("sleet")) return KIND_SNOW;
+        if (code.contains("rain") || code.contains("drizzle")) return KIND_RAIN;
+        if (code.contains("fog")) return KIND_FOG;
+        if (code.contains("cloud")) return KIND_CLOUD;
+        if (code.contains("fair") || code.contains("clearsky")) return KIND_SUN;
+        return KIND_UNKNOWN;
+    }
+
     private String describeWeather(int code) {
         switch (code) {
             case 113: return activity.getString(R.string.weather_sunny);
@@ -849,6 +1112,7 @@ final class HomeWidgets {
         weather.temperature = Double.longBitsToDouble(prefs.getLong("temp_bits", 0L));
         weather.description = prefs.getString("desc", "");
         weather.place = prefs.getString("place", "");
+        weather.kind = prefs.getInt("kind", 0);
         weather.time = time;
         return weather;
     }
@@ -859,6 +1123,7 @@ final class HomeWidgets {
                 .putLong("temp_bits", Double.doubleToLongBits(weather.temperature))
                 .putString("desc", weather.description)
                 .putString("place", weather.place)
+                .putInt("kind", weather.kind)
                 .putLong("time", weather.time)
                 .apply();
     }

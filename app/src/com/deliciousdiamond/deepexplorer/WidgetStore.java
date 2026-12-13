@@ -18,8 +18,10 @@ final class WidgetStore {
     static final String ADDRESS = "address";
     static final String NOTE = "note";
     static final String QUOTE = "quote";
+    static final String CLOCK = "clock";
+    static final String BATTERY = "battery";
 
-    static final String[] ORDER = {WEATHER, ADDRESS, NOTE, QUOTE};
+    static final String[] ORDER = {WEATHER, ADDRESS, NOTE, QUOTE, CLOCK, BATTERY};
 
     private static final String FILE = "deepexplorer_widgets";
     private static final String KEY_ITEMS = "items";
@@ -59,6 +61,9 @@ final class WidgetStore {
         // One quiet default card makes the feature discoverable without any setup.
         quote.enabled = true;
 
+        // New cards stay off until the user picks them in 管理组件.
+        items[4] = new Item(CLOCK);
+        items[5] = new Item(BATTERY);
         return items;
     }
 

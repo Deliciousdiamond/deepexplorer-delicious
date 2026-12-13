@@ -31,7 +31,7 @@
     <string name="settings_cache_note">WebView 缓存上限 100 MB · 退出应用时自动清理缓存和历史</string>
     <string name="clear_cache">一键清理缓存</string>
     <string name="cache_cleared">缓存与历史已清理</string>
-    <string name="settings_about">3.3.4</string>
+    <string name="settings_about">3.4.0</string>
     <string name="key_saved">API Key 已保存</string>
     <string name="key_missing">请先在设置中填写 DeepSeek API Key</string>
     <string name="ai_error">请求失败</string>
@@ -145,6 +145,13 @@
     <string name="widget_note_title">便签</string>
     <string name="widget_note_label">便签内容</string>
     <string name="widget_quote_hint">点按换一句</string>
+    <string name="widget_clock">时钟</string>
+    <string name="widget_clock_summary">显示当前时间与日期</string>
+    <string name="widget_battery">电池</string>
+    <string name="widget_battery_summary">显示电量与充电状态</string>
+    <string name="widget_battery_charging">充电中</string>
+    <string name="widget_battery_full">已充满</string>
+    <string name="widget_battery_unknown">无法读取电池状态</string>
     <string name="widget_quote_summary">在线一言 + 本地格言，点按换一句</string>
     <string name="widget_quote_title">格言</string>
     <string name="widget_quote_empty">点按换一句</string>

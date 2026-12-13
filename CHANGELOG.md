@@ -2,6 +2,16 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.4.0 — 2026-12-13
+
+- Added Clock and Battery home widgets.
+- Weather cards now pick a per-condition background and a large low-opacity weather
+  icon watermark (sun / cloud / rain / snow / thunder / fog).
+- Widget manager no longer uses checkboxes: a plus morphs into a check that slides
+  left, and a red trash icon appears at the old check position to turn the widget off.
+- Tabs are now a full-screen page with the same slide/fade transition as Settings.
+- Removed the multilingual UI and translated resource folders; the app is Chinese-only.
+
 ## 3.3.4 — 2026-12-03
 
 - Browser address bar is clickable again: tapping it opens an editor prefilled with
