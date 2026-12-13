@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Handler;
@@ -193,7 +194,9 @@ final class HomeWidgets {
                 GradientDrawable.Orientation.TOP_BOTTOM, weatherPalette(kind));
         background.setCornerRadius(0f);
         background.setStroke(dp(1), color(R.color.outline));
-        root.setBackground(background);
+        root.setBackground(new RippleDrawable(
+                android.content.res.ColorStateList.valueOf(color(R.color.ripple)),
+                background, new ColorDrawable(Color.WHITE)));
 
         ImageView watermark = new ImageView(activity);
         watermark.setImageResource(weatherIcon(kind));

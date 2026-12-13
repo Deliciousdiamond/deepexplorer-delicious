@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.4.1 — 2026-12-13
+
+- Restored the press ripple on the weather card after its per-weather background
+  replaced the old ripple drawable.
+
 ## 3.4.0 — 2026-12-13
 
 - Added Clock and Battery home widgets.
