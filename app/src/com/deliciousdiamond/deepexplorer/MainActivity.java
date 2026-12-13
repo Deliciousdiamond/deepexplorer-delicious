@@ -4034,20 +4034,29 @@ public class MainActivity extends Activity {
         final List<BookmarkStore.Item> items = BookmarkStore.list(this);
         if (items.isEmpty()) {
             ImageView mark = new ImageView(this);
-            mark.setImageResource(R.drawable.ic_ai);
+            mark.setImageResource(R.drawable.ic_empty_bookmarks);
             mark.setImageTintList(android.content.res.ColorStateList.valueOf(colorOnSurfaceVariant));
-            mark.setAlpha(0.10f);
-            LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(96), dp(96));
+            mark.setAlpha(0.16f);
+            LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(104), dp(104));
             markParams.gravity = Gravity.CENTER_HORIZONTAL;
-            markParams.topMargin = dp(56);
+            markParams.topMargin = dp(48);
             list.addView(mark, markParams);
-            TextView empty = new TextView(this);
-            empty.setText(R.string.bookmarks_empty);
-            empty.setTextColor(colorOnSurfaceVariant);
-            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(dp(12), dp(12), dp(12), dp(48));
-            list.addView(empty);
+            TextView title = new TextView(this);
+            title.setText(R.string.bookmarks_empty);
+            title.setTextColor(colorOnSurface);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            title.setTypeface(null, Typeface.BOLD);
+            title.setGravity(Gravity.CENTER);
+            title.setPadding(dp(12), dp(12), dp(12), 0);
+            list.addView(title);
+            TextView body = new TextView(this);
+            body.setText(R.string.bookmarks_empty_body);
+            body.setTextColor(colorOnSurfaceVariant);
+            body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            body.setGravity(Gravity.CENTER);
+            body.setLineSpacing(dp(3), 1f);
+            body.setPadding(dp(20), dp(7), dp(20), dp(48));
+            list.addView(body);
             return;
         }
 
@@ -4406,6 +4415,18 @@ public class MainActivity extends Activity {
                 handler.postDelayed(this, 2500);
             }
         };
+    }
+
+    void openWidgetManager() {
+        showSettings(false);
+        if (homeWidgets != null) {
+            handler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (homeWidgets != null) homeWidgets.showManager();
+                }
+            }, 280);
+        }
     }
 
     private void showSettings(boolean focusKey) {

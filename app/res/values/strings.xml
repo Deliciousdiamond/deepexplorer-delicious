@@ -31,7 +31,7 @@
     <string name="settings_cache_note">WebView 缓存上限 100 MB · 退出应用时自动清理缓存和历史</string>
     <string name="clear_cache">一键清理缓存</string>
     <string name="cache_cleared">缓存与历史已清理</string>
-    <string name="settings_about">3.5.0</string>
+    <string name="settings_about">3.5.1</string>
     <string name="key_saved">API Key 已保存</string>
     <string name="key_missing">请先在设置中填写 DeepSeek API Key</string>
     <string name="ai_error">请求失败</string>
@@ -64,7 +64,8 @@
     <string name="share">分享</string>
     <string name="bookmark_added">已添加书签</string>
     <string name="bookmark_removed">已移除书签</string>
-    <string name="bookmarks_empty">点击设置，增加书签，然后在这里找到你标记的网页</string>
+    <string name="bookmarks_empty">还没有书签</string>
+    <string name="bookmarks_empty_body">打开网页后，点底部菜单里的「添加书签」，收藏的网页就会出现在这里。</string>
     <string name="no_page">当前没有打开的网页</string>
     <string name="offline_message">您未能连接到互联网</string>
     <string name="online_message">您已恢复与互联网的连接</string>
@@ -156,7 +157,9 @@
     <string name="widget_todo_empty">点按添加待办</string>
     <string name="widget_todo_label">待办事项</string>
     <string name="widget_todo_hint">每行一条，点条目可以划掉</string>
-    <string name="home_empty_widgets">在设置中增加你想要的组件</string>
+    <string name="home_empty_widgets">首页还空着</string>
+    <string name="home_empty_body">天气、待办、便签和格言都可以放到这里。去「设置 → 首页组件」选几样。</string>
+    <string name="home_empty_action">去设置</string>
     <string name="widget_quote_summary">在线一言 + 本地格言，点按换一句</string>
     <string name="widget_quote_title">格言</string>
     <string name="widget_quote_empty">点按换一句</string>

@@ -169,20 +169,43 @@ final class HomeWidgets {
         LinearLayout empty = new LinearLayout(activity);
         empty.setOrientation(LinearLayout.VERTICAL);
         empty.setGravity(Gravity.CENTER_HORIZONTAL);
-        empty.setPadding(0, dp(54), 0, dp(18));
+        empty.setPadding(0, dp(46), 0, dp(18));
         ImageView mark = new ImageView(activity);
-        mark.setImageResource(R.drawable.ic_ai);
+        mark.setImageResource(R.drawable.ic_empty_widgets);
         mark.setImageTintList(android.content.res.ColorStateList.valueOf(
                 color(R.color.on_surface_variant)));
-        mark.setAlpha(0.10f);
-        empty.addView(mark, new LinearLayout.LayoutParams(dp(96), dp(96)));
-        TextView title = text(activity.getString(R.string.home_empty_widgets), 13f,
-                color(R.color.on_surface_variant), false);
+        mark.setAlpha(0.16f);
+        empty.addView(mark, new LinearLayout.LayoutParams(dp(112), dp(112)));
+        TextView title = text(activity.getString(R.string.home_empty_widgets), 15f,
+                color(R.color.on_surface), true);
         title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleParams.topMargin = dp(10);
+        titleParams.topMargin = dp(12);
         empty.addView(title, titleParams);
+        TextView body = text(activity.getString(R.string.home_empty_body), 12f,
+                color(R.color.on_surface_variant), false);
+        body.setGravity(Gravity.CENTER);
+        body.setLineSpacing(dp(3), 1f);
+        body.setPadding(dp(28), dp(7), dp(28), 0);
+        empty.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Button action = new Button(activity);
+        action.setText(R.string.home_empty_action);
+        action.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        action.setTextColor(color(R.color.primary));
+        action.setAllCaps(false);
+        action.setBackgroundResource(R.drawable.bg_button_tonal);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+        actionParams.topMargin = dp(14);
+        empty.addView(action, actionParams);
+        action.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                activity.openWidgetManager();
+            }
+        });
         container.addView(empty, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }

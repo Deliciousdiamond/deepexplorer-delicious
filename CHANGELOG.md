@@ -2,6 +2,12 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.5.1 — 2026-12-13
+
+- Redesigned the empty states: a dashboard/bookmark watermark, a short title and one
+  sentence explaining how to add widgets or bookmarks. The home empty state also has
+  a "去设置" button that opens Settings and the widget manager directly.
+
 ## 3.5.0 — 2026-12-13
 
 - Empty home pages show a low-opacity watermark plus "在设置中增加你想要的组件".
