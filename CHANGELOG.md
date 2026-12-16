@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.6.1 — 2026-12-16
+
+- Enlarged the Chat/Reasoner slider to a 164dp track and put the label inside the
+  highlighted thumb; tapping anywhere on the track toggles the model.
+
 ## 3.6.0 — 2026-12-16
 
 - AI floating button can be dragged around the browser and still opens its menu on tap.

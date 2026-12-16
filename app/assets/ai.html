@@ -192,11 +192,9 @@ body {
 ::-webkit-scrollbar { width: 0; height: 0; }
 
 .ai-title { flex: 1; font-size: 15px; font-weight: 650; color: var(--text); }
-.model-slider { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 2px; font-size: 12px; color: var(--muted); }
-.model-slider .opt { padding: 4px 2px; color: var(--muted); font-weight: 600; }
-.model-slider .opt.active { color: var(--text); }
-.slider-track { position: relative; width: 92px; height: 24px; border-radius: 12px; background: var(--chip); border: 1px solid var(--chip-border); }
-.slider-knob { position: absolute; top: 2px; left: 2px; width: 40px; height: 18px; border-radius: 9px; background: var(--accent); transition: left .18s ease; }
+.model-slider { display: flex; align-items: center; justify-content: center; margin: 18px 0 4px; }
+.slider-track { position: relative; width: 164px; height: 40px; border-radius: 20px; background: var(--chip); border: 1px solid var(--chip-border); cursor: pointer; }
+.slider-knob { position: absolute; top: 3px; left: 3px; width: 80px; height: 34px; border-radius: 17px; background: var(--accent); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; transition: left .2s ease; -webkit-tap-highlight-color: transparent; }
 </style>
 </head>
 <body>
@@ -211,9 +209,9 @@ body {
   <p id="empty-body">在下方输入问题，AI 会直接在这里回答。
 不会跳转网页。</p>
   <div class="model-slider" id="model-slider">
-    <span class="opt active" id="opt-chat">Chat</span>
-    <span class="slider-track"><span class="slider-knob" id="slider-knob"></span></span>
-    <span class="opt" id="opt-reasoner">Reasoner</span>
+    <div class="slider-track" id="slider-track">
+      <div class="slider-knob" id="slider-knob"><span id="slider-label">Chat</span></div>
+    </div>
   </div>
 </div>
 <div id="chat"></div>
@@ -426,13 +424,12 @@ body {
       if (b) b.textContent = name;
     },
     setModelState: function (mode) {
-      var chat = document.getElementById('opt-chat');
-      var reasoner = document.getElementById('opt-reasoner');
       var knob = document.getElementById('slider-knob');
+      var label = document.getElementById('slider-label');
       var isR = mode === 'reasoner';
-      if (chat) chat.className = 'opt' + (isR ? '' : ' active');
-      if (reasoner) reasoner.className = 'opt' + (isR ? ' active' : '');
-      if (knob) knob.style.left = isR ? '48px' : '2px';
+      window.__aiModel = isR ? 'reasoner' : 'chat';
+      if (label) label.textContent = isR ? 'Reasoner' : 'Chat';
+      if (knob) knob.style.left = isR ? '81px' : '3px';
     },
     setModel: function (name) {
       var el = document.getElementById('model-name');
@@ -501,14 +498,15 @@ body {
     scrollBottom: scrollBottom
   };
 
-  var optChat = document.getElementById('opt-chat');
-  var optReasoner = document.getElementById('opt-reasoner');
-  if (optChat) optChat.addEventListener('click', function () {
-    if (window.AiNative && typeof window.AiNative.selectModel === 'function') window.AiNative.selectModel('chat');
+  var sliderTrack = document.getElementById('slider-track');
+  if (sliderTrack) sliderTrack.addEventListener('click', function () {
+    var next = window.__aiModel === 'reasoner' ? 'chat' : 'reasoner';
+    AI.setModelState(next);
+    if (window.AiNative && typeof window.AiNative.selectModel === 'function') {
+      window.AiNative.selectModel(next);
+    }
   });
-  if (optReasoner) optReasoner.addEventListener('click', function () {
-    if (window.AiNative && typeof window.AiNative.selectModel === 'function') window.AiNative.selectModel('reasoner');
-  });
+  AI.setModelState(window.__aiModel || 'chat');
   var closeButton = document.getElementById('close-btn');
   if (closeButton) {
     closeButton.addEventListener('click', function () {
