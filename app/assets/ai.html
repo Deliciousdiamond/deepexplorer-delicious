@@ -190,23 +190,31 @@ body {
 .empty h1 { margin: 0; font-size: 22px; color: var(--text); font-weight: 650; letter-spacing: -0.2px; }
 .empty p { margin: 9px 0 0; font-size: 12.5px; line-height: 1.7; white-space: pre-line; max-width: 270px; }
 ::-webkit-scrollbar { width: 0; height: 0; }
+
+.ai-title { flex: 1; font-size: 15px; font-weight: 650; color: var(--text); }
+.model-slider { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 2px; font-size: 12px; color: var(--muted); }
+.model-slider .opt { padding: 4px 2px; color: var(--muted); font-weight: 600; }
+.model-slider .opt.active { color: var(--text); }
+.slider-track { position: relative; width: 92px; height: 24px; border-radius: 12px; background: var(--chip); border: 1px solid var(--chip-border); }
+.slider-knob { position: absolute; top: 2px; left: 2px; width: 40px; height: 18px; border-radius: 9px; background: var(--accent); transition: left .18s ease; }
 </style>
 </head>
 <body>
 <div class="ai-top">
-  <button id="model-btn" class="model-chip" type="button">
-    <span class="spark">✦</span>
-    <span id="model-name">DeepSeek Chat</span>
-    <span class="chev">⌄</span>
-  </button>
+  <div class="ai-title">与 <span id="ai-provider">DeepSeek</span> 对话</div>
   <button id="close-btn" class="close-chip" type="button" aria-label="关闭">✕</button>
 </div>
 
 <div id="empty" class="empty">
   <div class="spark">✦</div>
-  <h1>DeepSeek</h1>
+  <h1>与 <span id="ai-provider-main">DeepSeek</span> 对话</h1>
   <p id="empty-body">在下方输入问题，AI 会直接在这里回答。
 不会跳转网页。</p>
+  <div class="model-slider" id="model-slider">
+    <span class="opt active" id="opt-chat">Chat</span>
+    <span class="slider-track"><span class="slider-knob" id="slider-knob"></span></span>
+    <span class="opt" id="opt-reasoner">Reasoner</span>
+  </div>
 </div>
 <div id="chat"></div>
 <script>
@@ -409,6 +417,22 @@ body {
       if (closeBtn) closeBtn.setAttribute('aria-label', uiStrings.close);
       var emptyBody = document.getElementById('empty-body');
       if (emptyBody) emptyBody.textContent = uiStrings.emptyBody;
+      if (uiStrings.provider) AI.setProvider(uiStrings.provider);
+    },
+    setProvider: function (name) {
+      var a = document.getElementById('ai-provider');
+      var b = document.getElementById('ai-provider-main');
+      if (a) a.textContent = name;
+      if (b) b.textContent = name;
+    },
+    setModelState: function (mode) {
+      var chat = document.getElementById('opt-chat');
+      var reasoner = document.getElementById('opt-reasoner');
+      var knob = document.getElementById('slider-knob');
+      var isR = mode === 'reasoner';
+      if (chat) chat.className = 'opt' + (isR ? '' : ' active');
+      if (reasoner) reasoner.className = 'opt' + (isR ? ' active' : '');
+      if (knob) knob.style.left = isR ? '48px' : '2px';
     },
     setModel: function (name) {
       var el = document.getElementById('model-name');
@@ -477,14 +501,14 @@ body {
     scrollBottom: scrollBottom
   };
 
-  var modelButton = document.getElementById('model-btn');
-  if (modelButton) {
-    modelButton.addEventListener('click', function () {
-      if (window.AiNative && typeof window.AiNative.openModelSheet === 'function') {
-        window.AiNative.openModelSheet();
-      }
-    });
-  }
+  var optChat = document.getElementById('opt-chat');
+  var optReasoner = document.getElementById('opt-reasoner');
+  if (optChat) optChat.addEventListener('click', function () {
+    if (window.AiNative && typeof window.AiNative.selectModel === 'function') window.AiNative.selectModel('chat');
+  });
+  if (optReasoner) optReasoner.addEventListener('click', function () {
+    if (window.AiNative && typeof window.AiNative.selectModel === 'function') window.AiNative.selectModel('reasoner');
+  });
   var closeButton = document.getElementById('close-btn');
   if (closeButton) {
     closeButton.addEventListener('click', function () {

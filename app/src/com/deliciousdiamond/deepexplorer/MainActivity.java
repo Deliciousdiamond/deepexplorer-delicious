@@ -40,6 +40,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
@@ -108,6 +109,10 @@ public class MainActivity extends Activity {
     private TextView homeTagline;
     private FrameLayout aiButton;
     private ImageView aiFab;
+    private float fabDownRawX, fabDownRawY, fabDownTransX, fabDownTransY;
+    private boolean fabDragging;
+    private int fabTouchSlop;
+    private boolean saveAnimating;
     private View navMenu;
     private ImageView menuIcon;
     private LinearLayout findBar;
@@ -208,9 +213,9 @@ public class MainActivity extends Activity {
             {0xFF1A0710, 0xFF260A19, 0xFF331024},
             {0xFF0B0F14, 0xFF121A22, 0xFF1A242F}
     };
-    private static final String[] FONT_IDS = {"sans", "serif", "mono", "condensed", "light"};
-    private static final String[] FONT_FAMILIES = {"sans-serif", "serif", "monospace", "sans-serif-condensed", "sans-serif-light"};
-    private static final int[] FONT_NAMES = {R.string.font_sans, R.string.font_serif, R.string.font_mono, R.string.font_condensed, R.string.font_light};
+    private static final String[] FONT_IDS = {"sans", "serif", "mono", "condensed", "light", "medium", "thin", "casual", "cursive"};
+    private static final String[] FONT_FAMILIES = {"sans-serif", "serif", "monospace", "sans-serif-condensed", "sans-serif-light", "sans-serif-medium", "sans-serif-thin", "casual", "cursive"};
+    private static final int[] FONT_NAMES = {R.string.font_sans, R.string.font_serif, R.string.font_mono, R.string.font_condensed, R.string.font_light, R.string.font_medium, R.string.font_thin, R.string.font_casual, R.string.font_cursive};
     private static final int[] THEME_NAMES = {R.string.theme_minimal, R.string.theme_ocean, R.string.theme_forest,
             R.string.theme_sunset, R.string.theme_rose, R.string.theme_graphite};
 
@@ -341,6 +346,7 @@ public class MainActivity extends Activity {
         homeTagline = findViewById(R.id.home_tagline);
         aiButton = findViewById(R.id.ai_button);
         aiFab = findViewById(R.id.ai_fab);
+        fabTouchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         navMenu = findViewById(R.id.nav_menu);
         menuIcon = findViewById(R.id.icon_menu);
         findBar = findViewById(R.id.find_bar);
@@ -480,6 +486,11 @@ public class MainActivity extends Activity {
         downloadBanner.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (downloadBannerTerminal && downloadBannerComplete && latestDownloadId > 0) {
+                    installLatestDownload();
+                    hideDownloadBannerAnimated();
+                    return;
+                }
                 showDownloadsDialog();
                 if (downloadBannerTerminal) hideDownloadBannerAnimated();
             }
@@ -499,15 +510,42 @@ public class MainActivity extends Activity {
             public boolean onTouch(View v, MotionEvent event) {
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        fabDownRawX = event.getRawX();
+                        fabDownRawY = event.getRawY();
+                        fabDownTransX = aiFab.getTranslationX();
+                        fabDownTransY = aiFab.getTranslationY();
+                        fabDragging = false;
                         aiFab.animate().cancel();
                         aiFab.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).withLayer();
-                        break;
+                        return true;
+                    case MotionEvent.ACTION_MOVE: {
+                        float dx = event.getRawX() - fabDownRawX;
+                        float dy = event.getRawY() - fabDownRawY;
+                        if (!fabDragging && Math.hypot(dx, dy) > fabTouchSlop) fabDragging = true;
+                        if (fabDragging && v.getParent() instanceof View) {
+                            View parent = (View) v.getParent();
+                            float tx = fabDownTransX + dx;
+                            float ty = fabDownTransY + dy;
+                            float minX = -v.getLeft();
+                            float maxX = parent.getWidth() - v.getRight();
+                            float minY = -v.getTop();
+                            float maxY = parent.getHeight() - v.getBottom();
+                            v.setTranslationX(Math.max(minX, Math.min(maxX, tx)));
+                            v.setTranslationY(Math.max(minY, Math.min(maxY, ty)));
+                        }
+                        return true;
+                    }
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         aiFab.animate().cancel();
                         aiFab.animate().scaleX(1f).scaleY(1f).setDuration(240)
                                 .setInterpolator(new OvershootInterpolator(2.2f)).withLayer();
-                        break;
+                        if (fabDragging) {
+                            fabDragging = false;
+                            return true;
+                        }
+                        aiFab.performClick();
+                        return true;
                 }
                 return false;
             }
@@ -1954,6 +1992,21 @@ public class MainActivity extends Activity {
 
     private final class AiBridge {
         @JavascriptInterface
+        public void selectModel(final String model) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (SettingsStore.isCustomAi(MainActivity.this)) {
+                        showAiEndpointDialog();
+                    } else {
+                        MainActivity.this.selectModel(SettingsStore.MODEL_REASONER.equals(model)
+                                ? SettingsStore.MODEL_REASONER : SettingsStore.MODEL_CHAT);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void openModelSheet() {
             runOnUiThread(new Runnable() {
                 @Override
@@ -2151,6 +2204,17 @@ public class MainActivity extends Activity {
         return SettingsStore.getAiModel(this);
     }
 
+    private String aiProviderLabel() {
+        if (!SettingsStore.isCustomAi(this)) return "DeepSeek";
+        String base = SettingsStore.getAiBaseUrl(this);
+        try {
+            String host = Uri.parse(base).getHost();
+            if (host != null && !host.isEmpty()) return host;
+        } catch (Throwable ignored) {
+        }
+        return "自定义 AI";
+    }
+
     private String modelLabel() {
         if (SettingsStore.isCustomAi(this)) {
             String custom = SettingsStore.getAiModel(this);
@@ -2165,7 +2229,8 @@ public class MainActivity extends Activity {
                     + ",interrupted:" + JSONObject.quote(getString(R.string.ai_interrupted))
                     + ",requestFailed:" + JSONObject.quote(getString(R.string.ai_request_failed))
                     + ",close:" + JSONObject.quote(getString(R.string.close))
-                    + ",emptyBody:" + JSONObject.quote(getString(R.string.ai_empty_body)) + "});";
+                    + ",emptyBody:" + JSONObject.quote(getString(R.string.ai_empty_body))
+                    + ",provider:" + JSONObject.quote(aiProviderLabel()) + "});";
             aiWebView.evaluateJavascript(js, null);
         } catch (Throwable ignored) {
         }
@@ -2174,7 +2239,9 @@ public class MainActivity extends Activity {
     private void applyModelLabel() {
         if (!aiReady) return;
         try {
-            aiWebView.evaluateJavascript("AI.setModel(" + JSONObject.quote(modelLabel()) + ");", null);
+            aiWebView.evaluateJavascript("AI.setModel(" + JSONObject.quote(modelLabel()) + ");"
+                    + "AI.setModelState(" + JSONObject.quote(
+                    SettingsStore.MODEL_REASONER.equals(selectedModel) ? "reasoner" : "chat") + ");", null);
         } catch (Throwable ignored) {
         }
     }
@@ -2531,8 +2598,12 @@ public class MainActivity extends Activity {
             if (cookie != null && !cookie.isEmpty()) request.addRequestHeader("Cookie", cookie);
             request.setTitle(pending.fileName);
             request.setDescription(getString(R.string.download_running));
-            if (pending.mimeType != null && !pending.mimeType.isEmpty()) {
-                request.setMimeType(pending.mimeType);
+            String requestedMime = pending.mimeType;
+            if (pending.fileName != null && pending.fileName.toLowerCase(Locale.US).endsWith(".apk")) {
+                requestedMime = "application/vnd.android.package-archive";
+            }
+            if (requestedMime != null && !requestedMime.isEmpty()) {
+                request.setMimeType(requestedMime);
             }
             request.setNotificationVisibility(
                     DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
@@ -2838,6 +2909,22 @@ public class MainActivity extends Activity {
         } else {
             showDownloadBannerStart();
             startDownloadPolling();
+        }
+    }
+
+    private void installLatestDownload() {
+        try {
+            Uri uri = downloadManager.getUriForDownloadedFile(latestDownloadId);
+            if (uri == null) {
+                showDownloadsDialog();
+                return;
+            }
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(uri, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(install);
+        } catch (Throwable t) {
+            showDownloadsDialog();
         }
     }
 
@@ -4383,8 +4470,42 @@ public class MainActivity extends Activity {
         settingsPage.findViewById(R.id.settings_save).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                final Button button = (Button) v;
+                if (saveAnimating) return;
+                saveAnimating = true;
                 SettingsStore.setApiKey(MainActivity.this, settingsKeyInput.getText().toString());
-                Toast.makeText(MainActivity.this, R.string.key_saved, Toast.LENGTH_SHORT).show();
+                button.setEnabled(false);
+                button.setGravity(Gravity.CENTER);
+                button.setText("");
+                final android.graphics.drawable.Drawable spinner = getResources()
+                        .getDrawable(R.drawable.spinner_rotate);
+                button.setCompoundDrawablesWithIntrinsicBounds(spinner, null, null, null);
+                final ValueAnimator spin = ValueAnimator.ofInt(0, 10000);
+                spin.setDuration(650);
+                spin.setRepeatCount(ValueAnimator.INFINITE);
+                spin.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                    @Override
+                    public void onAnimationUpdate(ValueAnimator animation) {
+                        spinner.setLevel((Integer) animation.getAnimatedValue());
+                    }
+                });
+                spin.start();
+                handler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        spin.cancel();
+                        button.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
+                        button.setText("✓");
+                        handler.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                button.setText(R.string.save);
+                                button.setEnabled(true);
+                                saveAnimating = false;
+                            }
+                        }, 650);
+                    }
+                }, 650);
             }
         });
         settingsPage.findViewById(R.id.settings_ai_endpoint).setOnClickListener(new View.OnClickListener() {

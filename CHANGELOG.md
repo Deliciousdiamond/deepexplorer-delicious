@@ -2,6 +2,16 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.6.0 — 2026-12-16
+
+- AI floating button can be dragged around the browser and still opens its menu on tap.
+- Settings Save button animates: spinner, check mark, then back to 保存.
+- AI page model switch is now a Chat/Reasoner slider; the title shows "与 <provider> 对话"
+  and follows the configured AI endpoint (DeepSeek or custom host).
+- Added four more built-in fonts (medium, thin, casual, cursive).
+- Browser downloads set the APK MIME type and can launch the package installer from the
+  completed banner; added REQUEST_INSTALL_PACKAGES.
+
 ## 3.5.2 — 2026-12-13
 
 - Settings → 首页组件 now has a weather source selector: Auto (wttr.in, fall back to
