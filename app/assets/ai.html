@@ -208,11 +208,11 @@ body {
   <h1>与 <span id="ai-provider-main">DeepSeek</span> 对话</h1>
   <p id="empty-body">在下方输入问题，AI 会直接在这里回答。
 不会跳转网页。</p>
-  <div class="model-slider" id="model-slider">
-    <div class="slider-track" id="slider-track">
-      <div class="slider-knob" id="slider-knob"><span id="slider-label">Chat</span></div>
-    </div>
-  </div>
+  <button id="model-btn" class="model-chip" type="button" style="margin-top:16px;">
+    <span class="spark">✦</span>
+    <span id="model-name">DeepSeek Chat</span>
+    <span class="chev">⌄</span>
+  </button>
 </div>
 <div id="chat"></div>
 <script>
@@ -498,15 +498,14 @@ body {
     scrollBottom: scrollBottom
   };
 
-  var sliderTrack = document.getElementById('slider-track');
-  if (sliderTrack) sliderTrack.addEventListener('click', function () {
-    var next = window.__aiModel === 'reasoner' ? 'chat' : 'reasoner';
-    AI.setModelState(next);
-    if (window.AiNative && typeof window.AiNative.selectModel === 'function') {
-      window.AiNative.selectModel(next);
-    }
-  });
-  AI.setModelState(window.__aiModel || 'chat');
+  var modelButton = document.getElementById('model-btn');
+  if (modelButton) {
+    modelButton.addEventListener('click', function () {
+      if (window.AiNative && typeof window.AiNative.openModelSheet === 'function') {
+        window.AiNative.openModelSheet();
+      }
+    });
+  }
   var closeButton = document.getElementById('close-btn');
   if (closeButton) {
     closeButton.addEventListener('click', function () {

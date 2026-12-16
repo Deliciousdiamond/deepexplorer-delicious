@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.6.2 — 2026-12-16
+
+- Reverted the AI model switch from the slider back to the original model menu button,
+  kept below the subtitle instead of the top bar.
+
 ## 3.6.1 — 2026-12-16
 
 - Enlarged the Chat/Reasoner slider to a 164dp track and put the label inside the
