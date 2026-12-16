@@ -199,7 +199,11 @@ body {
 </head>
 <body>
 <div class="ai-top">
-  <div class="ai-title">与 <span id="ai-provider">DeepSeek</span> 对话</div>
+  <button id="model-btn" class="model-chip" type="button">
+    <span class="spark">✦</span>
+    <span id="model-name">DeepSeek Chat</span>
+    <span class="chev">⌄</span>
+  </button>
   <button id="close-btn" class="close-chip" type="button" aria-label="关闭">✕</button>
 </div>
 
@@ -208,11 +212,6 @@ body {
   <h1>与 <span id="ai-provider-main">DeepSeek</span> 对话</h1>
   <p id="empty-body">在下方输入问题，AI 会直接在这里回答。
 不会跳转网页。</p>
-  <button id="model-btn" class="model-chip" type="button" style="margin-top:16px;">
-    <span class="spark">✦</span>
-    <span id="model-name">DeepSeek Chat</span>
-    <span class="chev">⌄</span>
-  </button>
 </div>
 <div id="chat"></div>
 <script>

@@ -109,6 +109,8 @@ public class MainActivity extends Activity {
     private TextView homeTagline;
     private FrameLayout aiButton;
     private ImageView aiFab;
+    private TextView incognitoBadge;
+    private boolean incognito;
     private float fabDownRawX, fabDownRawY, fabDownTransX, fabDownTransY;
     private boolean fabDragging;
     private int fabTouchSlop;
@@ -346,6 +348,7 @@ public class MainActivity extends Activity {
         homeTagline = findViewById(R.id.home_tagline);
         aiButton = findViewById(R.id.ai_button);
         aiFab = findViewById(R.id.ai_fab);
+        incognitoBadge = findViewById(R.id.incognito_badge);
         fabTouchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         navMenu = findViewById(R.id.nav_menu);
         menuIcon = findViewById(R.id.icon_menu);
@@ -750,7 +753,11 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(false);
         settings.setAppCacheEnabled(false);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setCacheMode(incognito ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_DEFAULT);
+        settings.setSaveFormData(!incognito);
+        if (Build.VERSION.SDK_INT >= 21) {
+            CookieManager.getInstance().setAcceptThirdPartyCookies(webView, !incognito);
+        }
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);
@@ -2618,9 +2625,11 @@ public class MainActivity extends Activity {
             long id = downloadManager.enqueue(request);
             latestDownloadId = id;
             downloadBannerStartDismissed = false;
-            if (!downloadIds.contains(id)) downloadIds.add(0, id);
-            while (downloadIds.size() > 30) downloadIds.remove(downloadIds.size() - 1);
-            saveDownloadIds();
+            if (!incognito) {
+                if (!downloadIds.contains(id)) downloadIds.add(0, id);
+                while (downloadIds.size() > 30) downloadIds.remove(downloadIds.size() - 1);
+                saveDownloadIds();
+            }
             showDownloadBannerStart();
             startDownloadPolling();
         } catch (Throwable t) {
@@ -3930,6 +3939,30 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void setIncognito(boolean enabled) {
+        if (incognito == enabled) return;
+        incognito = enabled;
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.setAcceptCookie(!enabled);
+        for (BrowserTab tab : tabs) {
+            if (tab == null || tab.webView == null) continue;
+            WebSettings settings = tab.webView.getSettings();
+            settings.setSaveFormData(!enabled);
+            settings.setCacheMode(enabled ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_DEFAULT);
+            if (Build.VERSION.SDK_INT >= 21) {
+                cookieManager.setAcceptThirdPartyCookies(tab.webView, !enabled);
+            }
+            tab.webView.clearCache(true);
+            tab.webView.clearFormData();
+        }
+        if (!enabled) cookieManager.flush();
+        if (incognitoBadge != null) {
+            incognitoBadge.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        }
+        Toast.makeText(this, enabled ? R.string.incognito_on : R.string.incognito_off,
+                Toast.LENGTH_SHORT).show();
+    }
+
     private void showPageMenu() {
         hideKeyboard();
         if (menuPopup != null && menuPopup.isShowing()) {
@@ -3995,6 +4028,12 @@ public class MainActivity extends Activity {
                 }
             }));
         }
+        panel.addView(menuRow(R.drawable.ic_incognito, getString(R.string.incognito), incognito, new Runnable() {
+            @Override
+            public void run() {
+                setIncognito(!incognito);
+            }
+        }));
         panel.addView(menuRow(R.drawable.ic_download, getString(R.string.downloads), false, new Runnable() {
             @Override
             public void run() {
@@ -4733,6 +4772,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        if (incognito) {
+            CookieManager.getInstance().setAcceptCookie(true);
+            CookieManager.getInstance().flush();
+        }
         if (homeWidgets != null) homeWidgets.destroy();
         aiClient.cancel();
         clearAllWebViewData();

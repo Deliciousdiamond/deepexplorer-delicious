@@ -2,6 +2,14 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 3.7.0 — 2026-12-16
+
+- Added incognito mode from the bottom menu: disables cookies, third-party cookies,
+  form saving and cache while active, clears cache/form data on entry and exit, and
+  skips saving download ids. A "无痕" badge appears in the top bar.
+- Restored the AI panel model menu to the original top-bar chip (the dynamic title
+  remains in the empty state) after the below-subtitle placement looked unbalanced.
+
 ## 3.6.2 — 2026-12-16
 
 - Reverted the AI model switch from the slider back to the original model menu button,
