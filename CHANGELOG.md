@@ -2,6 +2,15 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 4.0.0 — 2026-12-17
+
+- Material Design 3 pass: MD3 blue color tokens, updated light/dark surfaces and
+  shape scale (28dp search/dialog, 12-16dp cards/chips, 20dp buttons).
+- Incognito mode now opens a dedicated window tab: pure black page, title
+  "您在无痕模式，信息将阅后即焚", and a gray detective watermark; incognito tabs are
+  closed when the mode is turned off. Cookie/cache/form/cache settings stay private.
+- AI model menu remains at the original top-bar position after 3.7.0.
+
 ## 3.7.0 — 2026-12-16
 
 - Added incognito mode from the bottom menu: disables cookies, third-party cookies,

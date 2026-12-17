@@ -195,12 +195,12 @@ public class MainActivity extends Activity {
     private final Map<String, Long> diagnosticThrottle = new HashMap<>();
 
     private static final String[] THEME_IDS = {"nightly", "ocean", "forest", "sunset", "rose", "graphite"};
-    private static final int[] THEME_PRIMARY_LIGHT = {0xFF1A73E8, 0xFF0E7490, 0xFF15803D, 0xFFC2410C, 0xFFBE185D, 0xFF334155};
-    private static final int[] THEME_PRIMARY_DARK = {0xFF8AB4F8, 0xFF67E8F9, 0xFF86EFAC, 0xFFFDBA74, 0xFFF9A8D4, 0xFFCBD5E1};
-    private static final int[] THEME_ACCENT_LIGHT = {0xFF1967D2, 0xFF06B6D4, 0xFF65A30D, 0xFFF59E0B, 0xFFEC4899, 0xFF64748B};
-    private static final int[] THEME_ACCENT_DARK = {0xFFAECBFA, 0xFF22D3EE, 0xFFBEF264, 0xFFFBBF24, 0xFFF472B6, 0xFF94A3B8};
+    private static final int[] THEME_PRIMARY_LIGHT = {0xFF415F91, 0xFF0E7490, 0xFF15803D, 0xFFC2410C, 0xFFBE185D, 0xFF334155};
+    private static final int[] THEME_PRIMARY_DARK = {0xFFAAC7FF, 0xFF67E8F9, 0xFF86EFAC, 0xFFFDBA74, 0xFFF9A8D4, 0xFFCBD5E1};
+    private static final int[] THEME_ACCENT_LIGHT = {0xFF565992, 0xFF06B6D4, 0xFF65A30D, 0xFFF59E0B, 0xFFEC4899, 0xFF64748B};
+    private static final int[] THEME_ACCENT_DARK = {0xFFBFC2FF, 0xFF22D3EE, 0xFFBEF264, 0xFFFBBF24, 0xFFF472B6, 0xFF94A3B8};
     private static final int[][] THEME_BG_LIGHT = {
-            {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF},
+            {0xFFF9F9FF, 0xFFF9F9FF, 0xFFF9F9FF},
             {0xFFF3FBFF, 0xFFE6F7FF, 0xFFD8F1FF},
             {0xFFF5FBF4, 0xFFE8F7E4, 0xFFDDF1D8},
             {0xFFFFF8F1, 0xFFFFEEDC, 0xFFFFE3CC},
@@ -208,7 +208,7 @@ public class MainActivity extends Activity {
             {0xFFF8FAFC, 0xFFEEF3F8, 0xFFE5ECF3}
     };
     private static final int[][] THEME_BG_DARK = {
-            {0xFF0B0B0F, 0xFF0B0B0F, 0xFF0B0B0F},
+            {0xFF111318, 0xFF111318, 0xFF111318},
             {0xFF04121A, 0xFF062330, 0xFF083344},
             {0xFF06130A, 0xFF0B2113, 0xFF10331D},
             {0xFF1A0A04, 0xFF261006, 0xFF33170A},
@@ -618,6 +618,7 @@ public class MainActivity extends Activity {
         }
         WebView webView = new WebView(this);
         BrowserTab tab = new BrowserTab(nextTabId++, webView);
+        tab.incognito = incognito;
         setupBrowserWebView(tab);
         tabs.add(tab);
         updateTabBadge();
@@ -3939,6 +3940,36 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void showIncognitoWindow() {
+        BrowserTab tab = createTab(true);
+        if (tab == null) return;
+        tab.incognito = true;
+        tab.url = "about:incognito";
+        tab.title = getString(R.string.incognito);
+        try {
+            java.io.InputStream in = getAssets().open("incognito.html");
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            in.close();
+            String html = new String(out.toByteArray(), "UTF-8");
+            tab.webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+        } catch (Throwable t) {
+            tab.webView.loadUrl("about:blank");
+        }
+        showBrowser();
+        updateChrome();
+    }
+
+    private void closeIncognitoTabs() {
+        java.util.List<BrowserTab> copy = new java.util.ArrayList<>(tabs);
+        for (BrowserTab tab : copy) {
+            if (tab != null && tab.incognito) closeTab(tab);
+        }
+        if (tabs.isEmpty()) createTab(true);
+    }
+
     private void setIncognito(boolean enabled) {
         if (incognito == enabled) return;
         incognito = enabled;
@@ -3958,6 +3989,11 @@ public class MainActivity extends Activity {
         if (!enabled) cookieManager.flush();
         if (incognitoBadge != null) {
             incognitoBadge.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        }
+        if (enabled) {
+            showIncognitoWindow();
+        } else {
+            closeIncognitoTabs();
         }
         Toast.makeText(this, enabled ? R.string.incognito_on : R.string.incognito_off,
                 Toast.LENGTH_SHORT).show();

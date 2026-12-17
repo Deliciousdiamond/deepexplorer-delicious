@@ -13,6 +13,7 @@ public final class BrowserTab {
     public boolean errorPageShowing;
     public boolean networkError;
     public String failedUrl;
+    public boolean incognito;
 
     public BrowserTab(int id, WebView webView) {
         this.id = id;
