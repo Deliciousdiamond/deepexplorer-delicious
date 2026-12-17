@@ -136,32 +136,28 @@
   .download-meta span { padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
   .download .btn-primary { position: relative; z-index: 1; }
 
-  footer { position: relative; z-index: 1; padding: 38px 0 110px; color: #7f99b2; font-size: 12px; }
+  footer { position: relative; z-index: 1; padding: 38px 0 22px; color: #7f99b2; font-size: 12px; }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
 
-  /* ---------- easter egg chibi ---------- */
-  .fish-btn {
-    position: fixed; right: 14px; bottom: 14px; z-index: 40; padding: 8px 13px; border-radius: 999px;
-    border: 1px solid var(--line); background: rgba(125, 211, 252, .14); color: #cfe7ff;
-    font-size: 12px; cursor: pointer; transition: background .2s, transform .2s;
+  /* ---------- easter egg ---------- */
+  .egg-zone { position: relative; z-index: 1; text-align: center; padding: 0 0 44px; }
+  .egg-btn {
+    background: none; border: 0; color: #7f99b2; font-size: 12px; cursor: pointer;
+    padding: 8px 14px; border-radius: 999px; letter-spacing: .08em; transition: .2s;
   }
-  .fish-btn:hover { background: rgba(125, 211, 252, .26); transform: translateY(-1px); }
-  .chibi {
-    position: fixed; right: 18px; bottom: 16px; z-index: 40; width: 96px; cursor: pointer;
-    filter: drop-shadow(0 14px 22px rgba(0,0,0,.35)); transition: opacity .28s ease, transform .28s ease;
-    opacity: 0; transform: scale(.78); pointer-events: none;
+  .egg-btn:hover { color: #fde68a; background: rgba(250, 204, 21, .08); }
+  .egg-quote {
+    position: fixed; left: 50%; bottom: 78px; z-index: 50;
+    transform: translate(-50%, 14px) scale(.96); max-width: min(430px, 86vw);
+    padding: 15px 21px; border-radius: 18px; text-align: center;
+    background: linear-gradient(135deg, #1b2b4d, #2a1b45);
+    border: 1px solid rgba(250, 204, 21, .5); color: #fef3c7;
+    font-size: 14px; line-height: 1.65; font-weight: 600;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .5), 0 0 40px rgba(250, 204, 21, .14);
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
   }
-  .chibi.show { opacity: 1; transform: scale(1); pointer-events: auto; animation: bob 3.6s ease-in-out infinite; }
-  .chibi:hover { transform: scale(1.06) rotate(-2deg); }
-  .chibi img { width: 100%; display: block; border-radius: 24px; background: #f6faff; padding: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
-  .chibi-bubble {
-    position: fixed; right: 126px; bottom: 42px; z-index: 41; max-width: 230px;
-    background: #f1f8ff; color: #10243a; padding: 11px 14px; border-radius: 16px 16px 4px 16px;
-    font-size: 12.5px; font-weight: 600; line-height: 1.5; box-shadow: 0 16px 38px rgba(0,0,0,.3);
-    opacity: 0; transform: translateY(6px) scale(.95); transition: .2s; pointer-events: none;
-  }
-  .chibi-bubble.show { opacity: 1; transform: none; }
-  .spark { position: fixed; z-index: 39; pointer-events: none; font-size: 18px; animation: rise 1.1s ease-out forwards; }
+  .egg-quote.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .spark { position: fixed; z-index: 49; pointer-events: none; font-size: 18px; animation: rise 1.1s ease-out forwards; }
 
   /* ---------- reveal ---------- */
   .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
@@ -186,8 +182,6 @@
     .cards { grid-template-columns: 1fr; }
     .card.wide { grid-column: auto; }
     .widget-demo { grid-template-columns: 1fr 1fr; }
-    .chibi { width: 78px; right: 10px; bottom: 10px; }
-    .chibi-bubble { right: 98px; bottom: 34px; }
     section { padding: 58px 0; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -328,11 +322,10 @@
   </div>
 </footer>
 
-<div class="chibi-bubble" id="chibiBubble">嘘——点我一下看看。</div>
-<button class="fish-btn" id="fishBtn" type="button">点击查看大肥鱼 🐋</button>
-<button class="chibi" id="chibi" type="button" aria-label="彩蛋：鲸鱼小女仆">
-  <img src="assets/chibi.jpg" alt="Q 版鲸鱼女仆彩蛋" loading="lazy">
-</button>
+<div class="egg-zone">
+  <button class="egg-btn" id="eggBtn" type="button">我是一个彩蛋</button>
+</div>
+<div class="egg-quote" id="eggQuote"></div>
 
 <script>
 (function () {
@@ -415,55 +408,35 @@
     }, 135);
   });
 
-  // ---------- corner chibi easter egg ----------
-  var fishBtn = document.getElementById('fishBtn');
-  var chibi = document.getElementById('chibi');
-  var chibiBubble = document.getElementById('chibiBubble');
-  var fishLines = [
-    '嘿嘿，被你发现了！',
-    '再点一下，有惊喜哦。',
-    '今天的海风是蓝莓味的。',
-    '嘘……别告诉别人这里能拖动。',
-    '你已解锁隐藏成就：深海观察员 🐋'
+  // ---------- bottom easter egg ----------
+  var eggBtn = document.getElementById('eggBtn');
+  var eggQuote = document.getElementById('eggQuote');
+  var eggLines = [
+    '都是同龄人我原本没想降维打击',
+    '作者是萝莉控',
+    '这个项目是人写的吗？——不是的，是用token烧出来的，所以轻点喷'
   ];
-  var fishIdx = 0, fishTimer;
-  function sparkle() {
-    for (var k = 0; k < 7; k++) {
-      var s = document.createElement('span');
-      s.className = 'spark';
-      s.textContent = ['✦', '✧', '🐋', '💙', '·'][Math.floor(Math.random() * 5)];
-      var rect = chibi.getBoundingClientRect();
-      s.style.left = (rect.left + rect.width * (.1 + Math.random() * .8)) + 'px';
-      s.style.top = (rect.top + rect.height * .15) + 'px';
-      s.style.animationDelay = (Math.random() * 180) + 'ms';
-      s.style.fontSize = (10 + Math.random() * 13) + 'px';
-      document.body.appendChild(s);
-      (function (node) { setTimeout(function () { node.remove(); }, 1300); })(s);
+  var eggIdx = -1, eggTimer;
+  eggBtn.addEventListener('click', function () {
+    var next;
+    do { next = Math.floor(Math.random() * eggLines.length); } while (next === eggIdx && eggLines.length > 1);
+    eggIdx = next;
+    eggQuote.textContent = '「' + eggLines[next] + '」';
+    eggQuote.classList.add('show');
+    var rect = eggBtn.getBoundingClientRect();
+    for (var k = 0; k < 9; k++) {
+      var sp = document.createElement('span');
+      sp.className = 'spark';
+      sp.textContent = ['✦', '✧', '⭐', '·', '✷'][Math.floor(Math.random() * 5)];
+      sp.style.left = (rect.left + rect.width * Math.random()) + 'px';
+      sp.style.top = (rect.top + 8) + 'px';
+      sp.style.color = '#fde68a';
+      sp.style.animationDelay = (Math.random() * 200) + 'ms';
+      document.body.appendChild(sp);
+      (function (node) { setTimeout(function () { node.remove(); }, 1300); })(sp);
     }
-  }
-  function showFish() {
-    fishBtn.style.display = 'none';
-    chibi.classList.add('show');
-    chibiBubble.textContent = fishLines[Math.min(fishIdx, fishLines.length - 1)];
-    chibiBubble.classList.add('show');
-    sparkle();
-    chibi.animate([
-      { transform: 'scale(.8) rotate(0)' },
-      { transform: 'scale(1.12) rotate(-6deg)' },
-      { transform: 'scale(1) rotate(0)' }
-    ], { duration: 420, easing: 'ease-out' });
-    clearTimeout(fishTimer);
-    fishTimer = setTimeout(hideFish, 3200);
-  }
-  function hideFish() {
-    chibi.classList.remove('show');
-    chibiBubble.classList.remove('show');
-    fishBtn.style.display = '';
-  }
-  fishBtn.addEventListener('click', showFish);
-  chibi.addEventListener('click', function () {
-    fishIdx++;
-    showFish();
+    clearTimeout(eggTimer);
+    eggTimer = setTimeout(function () { eggQuote.classList.remove('show'); }, 4800);
   });
 
   // ---------- subtle card tilt ----------
