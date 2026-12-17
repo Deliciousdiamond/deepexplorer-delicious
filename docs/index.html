@@ -140,10 +140,18 @@
   footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
 
   /* ---------- easter egg chibi ---------- */
+  .fish-btn {
+    position: fixed; right: 14px; bottom: 14px; z-index: 40; padding: 8px 13px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(125, 211, 252, .14); color: #cfe7ff;
+    font-size: 12px; cursor: pointer; transition: background .2s, transform .2s;
+  }
+  .fish-btn:hover { background: rgba(125, 211, 252, .26); transform: translateY(-1px); }
   .chibi {
     position: fixed; right: 18px; bottom: 16px; z-index: 40; width: 96px; cursor: pointer;
-    filter: drop-shadow(0 14px 22px rgba(0,0,0,.35)); transition: transform .2s; animation: bob 3.6s ease-in-out infinite;
+    filter: drop-shadow(0 14px 22px rgba(0,0,0,.35)); transition: opacity .28s ease, transform .28s ease;
+    opacity: 0; transform: scale(.78); pointer-events: none;
   }
+  .chibi.show { opacity: 1; transform: scale(1); pointer-events: auto; animation: bob 3.6s ease-in-out infinite; }
   .chibi:hover { transform: scale(1.06) rotate(-2deg); }
   .chibi img { width: 100%; display: block; border-radius: 24px; background: #f6faff; padding: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
   .chibi-bubble {
@@ -321,6 +329,7 @@
 </footer>
 
 <div class="chibi-bubble" id="chibiBubble">嘘——点我一下看看。</div>
+<button class="fish-btn" id="fishBtn" type="button">点击查看大肥鱼 🐋</button>
 <button class="chibi" id="chibi" type="button" aria-label="彩蛋：鲸鱼小女仆">
   <img src="assets/chibi.jpg" alt="Q 版鲸鱼女仆彩蛋" loading="lazy">
 </button>
@@ -407,26 +416,18 @@
   });
 
   // ---------- corner chibi easter egg ----------
+  var fishBtn = document.getElementById('fishBtn');
   var chibi = document.getElementById('chibi');
   var chibiBubble = document.getElementById('chibiBubble');
-  var lines = [
+  var fishLines = [
     '嘿嘿，被你发现了！',
     '再点一下，有惊喜哦。',
     '今天的海风是蓝莓味的。',
     '嘘……别告诉别人这里能拖动。',
     '你已解锁隐藏成就：深海观察员 🐋'
   ];
-  var ci = 0, chibiTimer;
-  chibi.addEventListener('click', function () {
-    chibiBubble.textContent = lines[Math.min(ci, lines.length - 1)];
-    chibiBubble.classList.add('show');
-    ci++;
-    chibi.animate([
-      { transform: 'scale(1) rotate(0)' },
-      { transform: 'scale(1.18) rotate(-8deg)' },
-      { transform: 'scale(1) rotate(4deg)' },
-      { transform: 'scale(1) rotate(0)' }
-    ], { duration: 480, easing: 'ease-out' });
+  var fishIdx = 0, fishTimer;
+  function sparkle() {
     for (var k = 0; k < 7; k++) {
       var s = document.createElement('span');
       s.className = 'spark';
@@ -439,8 +440,30 @@
       document.body.appendChild(s);
       (function (node) { setTimeout(function () { node.remove(); }, 1300); })(s);
     }
-    clearTimeout(chibiTimer);
-    chibiTimer = setTimeout(function () { chibiBubble.classList.remove('show'); }, 2700);
+  }
+  function showFish() {
+    fishBtn.style.display = 'none';
+    chibi.classList.add('show');
+    chibiBubble.textContent = fishLines[Math.min(fishIdx, fishLines.length - 1)];
+    chibiBubble.classList.add('show');
+    sparkle();
+    chibi.animate([
+      { transform: 'scale(.8) rotate(0)' },
+      { transform: 'scale(1.12) rotate(-6deg)' },
+      { transform: 'scale(1) rotate(0)' }
+    ], { duration: 420, easing: 'ease-out' });
+    clearTimeout(fishTimer);
+    fishTimer = setTimeout(hideFish, 3200);
+  }
+  function hideFish() {
+    chibi.classList.remove('show');
+    chibiBubble.classList.remove('show');
+    fishBtn.style.display = '';
+  }
+  fishBtn.addEventListener('click', showFish);
+  chibi.addEventListener('click', function () {
+    fishIdx++;
+    showFish();
   });
 
   // ---------- subtle card tilt ----------
