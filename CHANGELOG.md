@@ -2,6 +2,10 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 4.2.1 — 2026-12-17
+
+- Replaced the text watermarks on widgets with small function icons at the bottom-right.
+
 ## 4.2.0 — 2026-12-17
 
 - Every home widget now has a low-opacity function watermark at its bottom-right.
