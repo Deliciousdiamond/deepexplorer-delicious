@@ -21,7 +21,7 @@ final class WidgetStore {
     static final String TODO = "todo";
     static final String POMODORO = "pomodoro";
 
-    static final String[] ORDER = {WEATHER, ADDRESS, QUOTE, NOTE, TODO, POMODORO};
+    static final String[] ORDER = {WEATHER, QUOTE, NOTE, TODO, POMODORO};
 
     private static final String FILE = "deepexplorer_widgets";
     private static final String KEY_ITEMS = "items";
@@ -52,18 +52,14 @@ final class WidgetStore {
         Item weather = items[0];
         weather.title = context.getString(R.string.weather_default_city);
 
-        Item address = items[1];
-        address.title = "GitHub";
-        address.value = "https://github.com";
-
-        Item quote = items[2];
+        Item quote = items[1];
         // One quiet default card makes the feature discoverable without any setup.
         quote.enabled = true;
 
-        Item note = items[3];
-        Item todo = items[4];
+        Item note = items[2];
+        Item todo = items[3];
         todo.enabled = false;
-        items[5] = new Item(POMODORO);
+        items[4] = new Item(POMODORO);
         return items;
     }
 

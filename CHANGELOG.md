@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 4.2.0 — 2026-12-17
+
+- Every home widget now has a low-opacity function watermark at its bottom-right.
+- Removed the Address widget from the widget list.
+
 ## 4.1.0 — 2026-12-17
 
 - Weather card now shows feels-like temperature, humidity, wind, and high/low.

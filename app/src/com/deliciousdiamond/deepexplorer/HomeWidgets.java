@@ -395,6 +395,7 @@ final class HomeWidgets {
             card.addView(meta);
         }
 
+        addWatermark(card, "天气 · 实时气温与天气");
         root.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -507,6 +508,7 @@ final class HomeWidgets {
         content.setMaxLines(5);
         content.setLineSpacing(dp(2), 1f);
         card.addView(content);
+        addWatermark(card, "便签 · 随手记");
         card.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -587,7 +589,7 @@ final class HomeWidgets {
                 10f, color(R.color.on_surface_variant), false);
         footer.setPadding(0, dp(8), 0, 0);
         card.addView(footer);
-
+        addWatermark(card, "格言 · 点按换一句");
         card.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -614,6 +616,7 @@ final class HomeWidgets {
                 color(R.color.on_surface_variant), false);
         status.setPadding(0, dp(2), 0, 0);
         card.addView(status);
+        addWatermark(card, "番茄钟 · 25 分钟专注");
         card.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -683,6 +686,7 @@ final class HomeWidgets {
             empty.setPadding(0, dp(8), 0, 0);
             card.addView(empty);
         }
+        addWatermark(card, "待办 · 点条目划掉");
         card.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -882,6 +886,18 @@ final class HomeWidgets {
                 }
             }).start();
         }
+    }
+
+    private void addWatermark(LinearLayout card, String label) {
+        TextView mark = text(label, 9f, color(R.color.on_surface_variant), false);
+        mark.setAlpha(0.42f);
+        mark.setGravity(Gravity.END);
+        mark.setSingleLine(true);
+        mark.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(6);
+        card.addView(mark, params);
     }
 
     private String titleOf(WidgetStore.Item item) {
