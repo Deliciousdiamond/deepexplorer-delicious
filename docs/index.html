@@ -279,8 +279,8 @@
       <div class="showcase">
         <div class="sea-card reveal">
           <div class="quote-box">
-            <div class="quote-text" id="quoteText">山高水长，物象千万，非有老笔，清壮可穷。</div>
-            <div class="quote-by" id="quoteBy">—— 李白《上阳台帖》</div>
+            <div class="quote-text" id="quoteText">正在向一言借一句…</div>
+            <div class="quote-by" id="quoteBy">—— Hitokoto</div>
           </div>
           <div class="quote-actions">
             <button class="tiny-btn" id="nextQuote" type="button">换一句 ↻</button>
@@ -386,27 +386,85 @@
     document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('on'); });
   }
 
-  // ---------- quote demo ----------
-  var quotes = [
-    ['山高水长，物象千万，非有老笔，清壮可穷。', '—— 李白《上阳台帖》'],
-    ['凡事过往，皆为序章。', '—— 莎士比亚'],
-    ['海压竹枝低复举，风吹山角晦还明。', '—— 陈与义'],
-    ['慢慢来，比较快。', '—— 深探'],
-    ['弱小的身躯，也能装下整片海。', '—— 鲸鱼女仆'],
-    ['去做，去错，去改。', '—— 深探']
-  ];
-  var qi = 0;
+  // ---------- quote demo (Hitokoto, same source as the app) ----------
   var qText = document.getElementById('quoteText');
   var qBy = document.getElementById('quoteBy');
   var qBox = document.querySelector('.quote-box');
-  document.getElementById('nextQuote').addEventListener('click', function () {
-    qi = (qi + 1) % quotes.length;
-    qBox.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(8px)' }], { duration: 130 });
-    setTimeout(function () {
-      qText.textContent = quotes[qi][0]; qBy.textContent = quotes[qi][1];
-      qBox.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    }, 135);
-  });
+  var quoteCache = [];
+  try {
+    var saved = JSON.parse(localStorage.getItem('deepexplorer_quotes') || '[]');
+    if (Array.isArray(saved)) quoteCache = saved.slice(0, 24);
+  } catch (e) { quoteCache = []; }
+  var fallbackQuotes = [
+    { text: '山高水长，物象千万，非有老笔，清壮可穷。', from: '上阳台帖', who: '李白' },
+    { text: '凡事过往，皆为序章。', from: '', who: '莎士比亚' }
+  ];
+
+  function quoteAttribution(q) {
+    if (q.who && q.from) return '—— ' + q.who + '《' + q.from + '》';
+    if (q.who) return '—— ' + q.who;
+    if (q.from) return '—— ' + q.from;
+    return '—— 一言';
+  }
+
+  function showQuote(q, note) {
+    if (!q) return;
+    qBox.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 }).finished.then(function () {
+      qText.textContent = q.text;
+      qBy.textContent = note || quoteAttribution(q);
+      qBox.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+  }
+
+  function rememberQuote(q) {
+    quoteCache.unshift(q);
+    quoteCache = quoteCache.slice(0, 24);
+    try { localStorage.setItem('deepexplorer_quotes', JSON.stringify(quoteCache)); } catch (e) { /* ignore */ }
+  }
+
+  function fetchHitokoto() {
+    var url = 'https://v1.hitokoto.cn/?encode=json&max_length=70&c=d&c=i&c=k&_=' + Date.now();
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 8000);
+    return fetch(url, { cache: 'no-store', signal: controller.signal })
+      .then(function (res) { if (!res.ok) throw new Error('http'); return res.json(); })
+      .then(function (data) {
+        var text = (data.hitokoto || '').trim();
+        if (!text) throw new Error('empty');
+        return {
+          text: text,
+          from: data.from ? String(data.from).trim() : '',
+          who: data.from_who ? String(data.from_who).trim() : ''
+        };
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  function nextQuote() {
+    qText.textContent = '正在向一言借一句…';
+    qBy.textContent = '—— Hitokoto';
+    fetchHitokoto().then(function (q) {
+      rememberQuote(q);
+      showQuote(q);
+    }).catch(function () {
+      if (quoteCache.length > 1) {
+        var q = quoteCache[(Math.floor(Math.random() * (quoteCache.length - 1)) + 1)];
+        showQuote(q, quoteAttribution(q) + ' · 网络开小差了，点一下再试');
+      } else {
+        showQuote(fallbackQuotes[Math.floor(Math.random() * fallbackQuotes.length)],
+          '—— 一言暂时连不上，点一下再试');
+      }
+    });
+  }
+
+  document.getElementById('nextQuote').addEventListener('click', nextQuote);
+  if (quoteCache.length) {
+    showQuote(quoteCache[0]);
+    nextQuote();
+  } else {
+    nextQuote();
+  }
 
   // ---------- bottom easter egg ----------
   var eggBtn = document.getElementById('eggBtn');
