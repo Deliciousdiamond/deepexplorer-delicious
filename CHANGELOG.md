@@ -2,6 +2,20 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 4.1.0 — 2026-12-17
+
+- Weather card now shows feels-like temperature, humidity, wind, and high/low.
+- Added a Pomodoro widget and a full-screen 25-minute countdown page with
+  start/pause/reset; the timer keeps running when the page is closed.
+- Fixed the URL editor showing the internal data: error page when offline; it now
+  prefers the original/failed page URL.
+
+## 4.0.2 — 2026-12-17
+
+- Added the missing corner tags to the shared dialog/panel drawables, so Settings
+  dialogs and the widget manager are rounded (28dp / 12dp) instead of square.
+- Styled system AlertDialogs with the rounded dialog background.
+
 ## 4.0.1 — 2026-12-17
 
 - Rounded the remaining square runtime surfaces: download banner, network diagnostic

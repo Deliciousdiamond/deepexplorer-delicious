@@ -115,6 +115,7 @@ public class MainActivity extends Activity {
     private boolean fabDragging;
     private int fabTouchSlop;
     private boolean saveAnimating;
+    private Runnable pomodoroPageUpdater;
     private View navMenu;
     private ImageView menuIcon;
     private LinearLayout findBar;
@@ -4403,9 +4404,14 @@ public class MainActivity extends Activity {
     private void showUrlEditor() {
         if (mode != Mode.BROWSER || currentTab == null) return;
         hideKeyboard();
-        String current = currentTab.webView.getUrl();
-        if (current == null || current.isEmpty() || "about:blank".equals(current)) {
-            current = currentTab.url;
+        String webUrl = currentTab.webView.getUrl();
+        String current = (webUrl != null && !webUrl.isEmpty()
+                && !webUrl.startsWith("data:") && !webUrl.startsWith("about:"))
+                ? webUrl : currentTab.url;
+        if (current == null || current.isEmpty() || current.startsWith("data:")
+                || current.startsWith("about:")) {
+            current = currentTab.failedUrl != null && !currentTab.failedUrl.isEmpty()
+                    ? currentTab.failedUrl : "";
         }
         final String url = current == null ? "" : current;
         final EditText input = new EditText(this);
@@ -4491,12 +4497,17 @@ public class MainActivity extends Activity {
         pageVisible = false;
         pageKind = null;
         handler.removeCallbacks(downloadsTickRunnable);
+        if (pomodoroPageUpdater != null) {
+            handler.removeCallbacks(pomodoroPageUpdater);
+            pomodoroPageUpdater = null;
+        }
         exitPage(pageOverlay, new Runnable() {
             @Override
             public void run() {
                 if (!pageVisible) {
                     pageOverlay.setVisibility(View.GONE);
                     pageOverlay.setTranslationX(0f);
+                    if (homeWidgets != null && mode == Mode.HOME) homeWidgets.refresh();
                 }
             }
         });
@@ -4658,6 +4669,82 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    void openPomodoroPage() {
+        openPage(R.string.pomodoro, "pomodoro");
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER);
+        root.setPadding(dp(24), dp(20), dp(24), dp(24));
+
+        final TextView time = new TextView(this);
+        time.setText(Pomodoro.formatted());
+        time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 64);
+        time.setTypeface(Typeface.DEFAULT_BOLD);
+        time.setTextColor(colorPrimary);
+        time.setGravity(Gravity.CENTER);
+        root.addView(time);
+
+        final TextView status = new TextView(this);
+        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        status.setTextColor(colorOnSurfaceVariant);
+        status.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusParams.topMargin = dp(6);
+        root.addView(status, statusParams);
+
+        final Button toggle = new Button(this);
+        toggle.setAllCaps(false);
+        toggle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        toggle.setTextColor(colorOnPrimary);
+        toggle.setBackgroundResource(R.drawable.bg_button_primary);
+        LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(dp(180), dp(46));
+        toggleParams.topMargin = dp(28);
+        root.addView(toggle, toggleParams);
+
+        Button reset = new Button(this);
+        reset.setAllCaps(false);
+        reset.setText(R.string.pomodoro_reset);
+        reset.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        reset.setTextColor(colorPrimary);
+        reset.setBackgroundResource(R.drawable.bg_button_tonal);
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(dp(180), dp(44));
+        resetParams.topMargin = dp(10);
+        root.addView(reset, resetParams);
+
+        toggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Pomodoro.toggle();
+            }
+        });
+        reset.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Pomodoro.reset();
+            }
+        });
+
+        pageContent.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        pomodoroPageUpdater = new Runnable() {
+            @Override
+            public void run() {
+                if (!pageVisible || !"pomodoro".equals(pageKind)) return;
+                time.setText(Pomodoro.formatted());
+                status.setText(Pomodoro.running ? R.string.pomodoro_running
+                        : (Pomodoro.remaining < Pomodoro.TOTAL ? R.string.pomodoro_resume
+                        : R.string.pomodoro_start));
+                toggle.setText(Pomodoro.running ? R.string.pomodoro_pause
+                        : (Pomodoro.remaining < Pomodoro.TOTAL ? R.string.pomodoro_resume
+                        : R.string.pomodoro_start));
+                handler.postDelayed(this, 500);
+            }
+        };
+        pomodoroPageUpdater.run();
     }
 
     void openWidgetManager() {

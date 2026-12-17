@@ -151,7 +151,8 @@ final class HomeWidgets {
     }
 
     private boolean isSquare(WidgetStore.Item item) {
-        return WidgetStore.NOTE.equals(item.type) || WidgetStore.TODO.equals(item.type);
+        return WidgetStore.NOTE.equals(item.type) || WidgetStore.TODO.equals(item.type)
+                || WidgetStore.POMODORO.equals(item.type);
     }
 
     private void addSquareCard(LinearLayout row, WidgetStore.Item item) {
@@ -232,6 +233,7 @@ final class HomeWidgets {
         if (WidgetStore.NOTE.equals(item.type)) return buildNoteCard(item);
         if (WidgetStore.QUOTE.equals(item.type)) return buildQuoteCard(item);
         if (WidgetStore.TODO.equals(item.type)) return buildTodoCard(item);
+        if (WidgetStore.POMODORO.equals(item.type)) return buildPomodoroCard();
         return null;
     }
 
@@ -359,6 +361,33 @@ final class HomeWidgets {
         descParams.bottomMargin = dp(6);
         row.addView(desc, descParams);
         card.addView(row);
+
+        if (weather != null && weather.city.equals(city)) {
+            java.util.ArrayList<String> parts = new java.util.ArrayList<>();
+            if (!Double.isNaN(weather.feels)) {
+                parts.add("体感 " + Math.round(weather.feels) + "°");
+            }
+            if (weather.humidity >= 0) parts.add("湿度 " + weather.humidity + "%");
+            if (!Double.isNaN(weather.wind)) {
+                parts.add("风 " + Math.round(weather.wind) + " km/h");
+            }
+            if (!Double.isNaN(weather.high) && !Double.isNaN(weather.low)) {
+                parts.add("最高 " + Math.round(weather.high) + "° / 最低 " + Math.round(weather.low) + "°");
+            }
+            if (!parts.isEmpty()) {
+                StringBuilder extraText = new StringBuilder();
+                for (int i = 0; i < parts.size(); i++) {
+                    if (i > 0) extraText.append(" · ");
+                    extraText.append(parts.get(i));
+                }
+                TextView extra = text(extraText.toString(), 11f,
+                        color(R.color.on_surface_variant), false);
+                extra.setPadding(0, dp(3), 0, 0);
+                extra.setSingleLine(true);
+                extra.setEllipsize(TextUtils.TruncateAt.END);
+                card.addView(extra);
+            }
+        }
 
         if (!metaText.isEmpty()) {
             TextView meta = text(metaText, 10f, color(R.color.on_surface_variant), false);
@@ -573,6 +602,27 @@ final class HomeWidgets {
         return card;
     }
 
+    private View buildPomodoroCard() {
+        final LinearLayout card = baseCard();
+        card.setMinimumHeight(dp(148));
+        card.addView(text(activity.getString(R.string.widget_pomodoro), 11f,
+                color(R.color.on_surface_variant), false));
+        card.addView(text(Pomodoro.formatted(), 32f, accentColor, true));
+        TextView status = text(Pomodoro.running
+                ? activity.getString(R.string.pomodoro_running)
+                : activity.getString(R.string.pomodoro_tap), 11f,
+                color(R.color.on_surface_variant), false);
+        status.setPadding(0, dp(2), 0, 0);
+        card.addView(status);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                activity.openPomodoroPage();
+            }
+        });
+        return card;
+    }
+
     private View buildTodoCard(final WidgetStore.Item item) {
         final LinearLayout card = baseCard();
         card.setMinimumHeight(dp(148));
@@ -742,7 +792,8 @@ final class HomeWidgets {
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (!WidgetStore.QUOTE.equals(item.type)) {
+                if (!WidgetStore.QUOTE.equals(item.type)
+                        && !WidgetStore.POMODORO.equals(item.type)) {
                     showEditor(item);
                 }
             }
@@ -838,7 +889,8 @@ final class HomeWidgets {
         if (WidgetStore.ADDRESS.equals(item.type)) return activity.getString(R.string.widget_address);
         if (WidgetStore.NOTE.equals(item.type)) return activity.getString(R.string.widget_note);
         if (WidgetStore.QUOTE.equals(item.type)) return activity.getString(R.string.widget_quote);
-        return activity.getString(R.string.widget_todo);
+        if (WidgetStore.TODO.equals(item.type)) return activity.getString(R.string.widget_todo);
+        return activity.getString(R.string.widget_pomodoro);
     }
 
     /** Keeps the manager rows in sync after an edit, without closing the dialog. */
@@ -870,13 +922,16 @@ final class HomeWidgets {
             String body = item.value == null ? "" : item.value.trim().replace('\n', ' ');
             return body.isEmpty() ? activity.getString(R.string.widget_todo_empty) : body;
         }
+        if (WidgetStore.POMODORO.equals(item.type)) {
+            return activity.getString(R.string.widget_pomodoro_summary);
+        }
         return activity.getString(R.string.widget_note_summary);
     }
 
     // --------------------------------------------------------------- editor
 
     private void showEditor(final WidgetStore.Item item) {
-        if (WidgetStore.QUOTE.equals(item.type)) return;
+        if (WidgetStore.QUOTE.equals(item.type) || WidgetStore.POMODORO.equals(item.type)) return;
         final Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(R.layout.dialog_widget_edit);
@@ -1011,6 +1066,11 @@ final class HomeWidgets {
         String description = "";
         String place = "";
         int kind;
+        double feels = Double.NaN;
+        int humidity = -1;
+        double wind = Double.NaN;
+        double high = Double.NaN;
+        double low = Double.NaN;
         long time;
     }
 
@@ -1110,6 +1170,17 @@ final class HomeWidgets {
         int code = current.optInt("weatherCode", -1);
         weather.description = describeWeather(code);
         weather.kind = kindFromWeatherCode(code);
+        weather.feels = current.optDouble("FeelsLikeC", temperature);
+        weather.humidity = current.optInt("humidity", -1);
+        weather.wind = current.optDouble("windspeedKmph", Double.NaN);
+        JSONArray days = root.optJSONArray("weather");
+        if (days != null && days.length() > 0) {
+            JSONObject day = days.optJSONObject(0);
+            if (day != null) {
+                weather.high = day.optDouble("maxtempC", Double.NaN);
+                weather.low = day.optDouble("mintempC", Double.NaN);
+            }
+        }
         weather.time = System.currentTimeMillis();
         return weather;
     }
@@ -1142,6 +1213,9 @@ final class HomeWidgets {
         weather.temperature = temperature;
         weather.description = describeMetNo(symbol);
         weather.kind = kindFromMetNo(symbol);
+        weather.humidity = details.optInt("relative_humidity", -1);
+        weather.wind = details.optDouble("wind_speed", Double.NaN);
+        weather.feels = temperature;
         weather.time = System.currentTimeMillis();
         return weather;
     }
@@ -1344,6 +1418,11 @@ final class HomeWidgets {
         weather.description = prefs.getString("desc", "");
         weather.place = prefs.getString("place", "");
         weather.kind = prefs.getInt("kind", 0);
+        weather.feels = prefs.getFloat("feels", Float.NaN);
+        weather.humidity = prefs.getInt("humidity", -1);
+        weather.wind = prefs.getFloat("wind", Float.NaN);
+        weather.high = prefs.getFloat("high", Float.NaN);
+        weather.low = prefs.getFloat("low", Float.NaN);
         weather.time = time;
         return weather;
     }
@@ -1355,6 +1434,11 @@ final class HomeWidgets {
                 .putString("desc", weather.description)
                 .putString("place", weather.place)
                 .putInt("kind", weather.kind)
+                .putFloat("feels", (float) weather.feels)
+                .putInt("humidity", weather.humidity)
+                .putFloat("wind", (float) weather.wind)
+                .putFloat("high", (float) weather.high)
+                .putFloat("low", (float) weather.low)
                 .putLong("time", weather.time)
                 .apply();
     }

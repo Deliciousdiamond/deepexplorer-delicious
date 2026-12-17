@@ -19,8 +19,9 @@ final class WidgetStore {
     static final String NOTE = "note";
     static final String QUOTE = "quote";
     static final String TODO = "todo";
+    static final String POMODORO = "pomodoro";
 
-    static final String[] ORDER = {WEATHER, ADDRESS, QUOTE, NOTE, TODO};
+    static final String[] ORDER = {WEATHER, ADDRESS, QUOTE, NOTE, TODO, POMODORO};
 
     private static final String FILE = "deepexplorer_widgets";
     private static final String KEY_ITEMS = "items";
@@ -62,6 +63,7 @@ final class WidgetStore {
         Item note = items[3];
         Item todo = items[4];
         todo.enabled = false;
+        items[5] = new Item(POMODORO);
         return items;
     }
 
