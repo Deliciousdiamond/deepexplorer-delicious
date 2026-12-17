@@ -6,6 +6,7 @@
 <title>DeepSeek</title>
 <style>
 :root {
+  --bg: #FFFFFF;
   --text: #241A33;
   --muted: #6E5E82;
   --assistant: rgba(255, 255, 255, 0.94);
@@ -32,8 +33,9 @@
   z-index: 5;
   margin: -14px -14px 10px;
   padding: 14px 14px 10px;
-  background: var(--glass);
+  background: var(--bg);
   border-bottom: 1px solid var(--assistant-border);
+  box-shadow: 0 6px 18px rgba(36, 26, 51, .06);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
 }
@@ -195,6 +197,13 @@ body {
 .model-slider { display: flex; align-items: center; justify-content: center; margin: 18px 0 4px; }
 .slider-track { position: relative; width: 164px; height: 40px; border-radius: 20px; background: var(--chip); border: 1px solid var(--chip-border); cursor: pointer; }
 .slider-knob { position: absolute; top: 3px; left: 3px; width: 80px; height: 34px; border-radius: 17px; background: var(--accent); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; transition: left .2s ease; -webkit-tap-highlight-color: transparent; }
+
+.math-block { display: block; margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: var(--inline-code); font-family: "Cambria Math", "Times New Roman", "Noto Serif", serif; font-size: 16px; line-height: 1.9; text-align: center; overflow-x: auto; }
+.math-inline { font-family: "Cambria Math", "Times New Roman", "Noto Serif", serif; font-size: 1.03em; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; font-size: .9em; line-height: 1.2; }
+.frac .num { border-bottom: 1px solid currentColor; padding: 0 3px; }
+.frac .den { padding: 0 3px; }
+.sqrt { text-decoration: overline; }
 </style>
 </head>
 <body>
@@ -329,7 +338,97 @@ body {
     return '';
   }
 
+  var LATEX_SYMBOLS = {
+    '\\Omega': 'Ω', '\\omega': 'ω', '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ',
+    '\\delta': 'δ', '\\theta': 'θ', '\\lambda': 'λ', '\\mu': 'μ', '\\pi': 'π',
+    '\\rho': 'ρ', '\\sigma': 'σ', '\\tau': 'τ', '\\phi': 'φ', '\\varphi': 'φ',
+    '\\Delta': 'Δ', '\\Sigma': 'Σ', '\\Phi': 'Φ', '\\times': '×', '\\cdot': '·',
+    '\\approx': '≈', '\\le': '≤', '\\ge': '≥', '\\neq': '≠', '\\pm': '±',
+    '\\div': '÷', '\\infty': '∞', '\\to': '→', '\\because': '∵', '\\therefore': '∴',
+    '\\angle': '∠', '\\degree': '°', '\\circ': '°', '\\sim': '∼', '\\propto': '∝'
+  };
+
+  function readGroup(source, start) {
+    if (source.charAt(start) !== '{') return null;
+    var depth = 0;
+    for (var i = start; i < source.length; i++) {
+      var ch = source.charAt(i);
+      if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) return { content: source.slice(start + 1, i), end: i + 1 };
+      }
+    }
+    return null;
+  }
+
+  function latexToHtml(source) {
+    var text = String(source == null ? '' : source);
+    text = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // fractions, sqrt, text
+    var guard = 0;
+    while (guard++ < 40) {
+      var at = text.indexOf('\\frac');
+      if (at < 0) break;
+      var g1 = readGroup(text, at + 5);
+      if (!g1) break;
+      var g2 = readGroup(text, g1.end);
+      if (!g2) break;
+      text = text.slice(0, at) + '<span class="frac"><span class="num">' + g1.content
+        + '</span><span class="den">' + g2.content + '</span></span>' + text.slice(g2.end);
+    }
+    text = text.replace(/\\text\s*\{([^{}]*)\}/g, '$1');
+    text = text.replace(/\\mathrm\s*\{([^{}]*)\}/g, '$1');
+    text = text.replace(/\\sqrt\s*\{([^{}]*)\}/g, '√<span class="sqrt">$1</span>');
+    text = text.replace(/\\left|\\right|\\,|\\;|\\!|\\quad|\\qquad/g, '');
+    text = text.replace(/\\ /g, ' ');
+    for (var key in LATEX_SYMBOLS) {
+      if (Object.prototype.hasOwnProperty.call(LATEX_SYMBOLS, key)) {
+        text = text.split(key).join(LATEX_SYMBOLS[key]);
+      }
+    }
+    text = text.replace(/\\([a-zA-Z]+)/g, '$1');
+    text = text.replace(/\\\\(?:\[[^\]]*\])?/g, '<br>');
+    text = text.replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>');
+    text = text.replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+    text = text.replace(/\^([A-Za-z0-9+\-])/g, '<sup>$1</sup>');
+    text = text.replace(/_([A-Za-z0-9+\-])/g, '<sub>$1</sub>');
+    return text;
+  }
+
+  function renderMathInMarkdown(text) {
+    var tokens = [];
+    var raw = String(text == null ? '' : text);
+    function stash(html) {
+      var id = 'MATHPLACEHOLDER' + tokens.length + 'END';
+      tokens.push(html);
+      return id;
+    }
+    raw = raw.replace(/\\\[([\s\S]*?)\\\]/g, function (_, body) {
+      return '\n' + stash('<span class="math-block">' + latexToHtml(body) + '</span>') + '\n';
+    });
+    raw = raw.replace(/\$\$([\s\S]*?)\$\$/g, function (_, body) {
+      return '\n' + stash('<span class="math-block">' + latexToHtml(body) + '</span>') + '\n';
+    });
+    raw = raw.replace(/\\\(([\s\S]*?)\\\)/g, function (_, body) {
+      return stash('<span class="math-inline">' + latexToHtml(body) + '</span>');
+    });
+    raw = raw.replace(/\$([^$\n]+)\$/g, function (_, body) {
+      return stash('<span class="math-inline">' + latexToHtml(body) + '</span>');
+    });
+    return { text: raw, tokens: tokens };
+  }
+
+  function restoreMath(html, tokens) {
+    for (var i = 0; i < tokens.length; i++) {
+      html = html.split('MATHPLACEHOLDER' + i + 'END').join(tokens[i]);
+    }
+    return html;
+  }
+
   function parseMarkdown(text) {
+    var math = renderMathInMarkdown(text);
+    text = math.text;
     try {
       if (window.marked && typeof window.marked.parse === 'function') {
         var renderer = new window.marked.Renderer();
@@ -346,10 +445,10 @@ body {
           return '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(alt) + '"'
             + (title ? ' title="' + escapeHtml(title) + '"' : '') + '>';
         };
-        return window.marked.parse(text, { gfm: true, breaks: true, renderer: renderer });
+        return restoreMath(window.marked.parse(text, { gfm: true, breaks: true, renderer: renderer }), math.tokens);
       }
     } catch (e) { /* fall through to the local parser */ }
-    return fallbackMarkdown(text);
+    return restoreMath(fallbackMarkdown(text), math.tokens);
   }
 
   function scrollBottom() {

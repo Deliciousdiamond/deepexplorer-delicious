@@ -2,6 +2,13 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 4.2.2 — 2026-12-17
+
+- AI replies now render common LaTeX formulas (fractions, subscripts, superscripts,
+  Greek letters) instead of showing raw backslashes.
+- Fixed the AI panel top bar letting conversation text show through behind the model
+  menu and close button.
+
 ## 4.2.1 — 2026-12-17
 
 - Replaced the text watermarks on widgets with small function icons at the bottom-right.
