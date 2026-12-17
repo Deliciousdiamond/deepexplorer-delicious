@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 4.0.1 — 2026-12-17
+
+- Rounded the remaining square runtime surfaces: download banner, network diagnostic
+  banner and weather cards now use 12dp corners.
+
 ## 4.0.0 — 2026-12-17
 
 - Material Design 3 pass: MD3 blue color tokens, updated light/dark surfaces and

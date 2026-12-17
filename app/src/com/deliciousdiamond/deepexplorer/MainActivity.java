@@ -2798,7 +2798,7 @@ public class MainActivity extends Activity {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setShape(GradientDrawable.RECTANGLE);
         drawable.setColor(color);
-        drawable.setCornerRadius(0f);
+        drawable.setCornerRadius(dp(12));
         return drawable;
     }
 
@@ -3814,7 +3814,7 @@ public class MainActivity extends Activity {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setShape(GradientDrawable.RECTANGLE);
         drawable.setColor(color);
-        drawable.setCornerRadius(0f);
+        drawable.setCornerRadius(dp(12));
         return drawable;
     }
 

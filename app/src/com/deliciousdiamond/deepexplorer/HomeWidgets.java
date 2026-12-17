@@ -284,7 +284,7 @@ final class HomeWidgets {
         root.setElevation(dp(2));
         GradientDrawable background = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM, weatherPalette(kind));
-        background.setCornerRadius(0f);
+        background.setCornerRadius(dp(12));
         background.setStroke(dp(1), color(R.color.outline));
         root.setBackground(new RippleDrawable(
                 android.content.res.ColorStateList.valueOf(color(R.color.ripple)),
