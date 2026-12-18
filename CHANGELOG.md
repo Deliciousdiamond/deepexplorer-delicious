@@ -2,6 +2,10 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.0.4 — 2026-12-18
+
+- Restored the bottom navigation island after closing Settings.
+
 ## 5.0.3 — 2026-12-18
 
 - Hide the floating bottom navigation while Settings or another full-screen page is open.

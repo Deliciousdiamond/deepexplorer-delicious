@@ -5101,6 +5101,7 @@ public class MainActivity extends Activity {
     private void hideSettingsPage() {
         if (!settingsPageVisible) return;
         settingsPageVisible = false;
+        updateBottomNavVisibility();
         handler.removeCallbacks(settingsStorageUpdater);
         hideKeyboard();
         settingsKeyInput.clearFocus();
