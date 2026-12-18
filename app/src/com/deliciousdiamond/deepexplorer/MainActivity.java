@@ -117,6 +117,7 @@ public class MainActivity extends Activity {
     private boolean saveAnimating;
     private Runnable pomodoroPageUpdater;
     private View navMenu;
+    private View navHome, navTabs, navBack, navForward;
     private ImageView menuIcon;
     private LinearLayout findBar;
     private EditText findInput;
@@ -354,6 +355,10 @@ public class MainActivity extends Activity {
         incognitoBadge = findViewById(R.id.incognito_badge);
         fabTouchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         navMenu = findViewById(R.id.nav_menu);
+        navHome = findViewById(R.id.nav_home);
+        navTabs = findViewById(R.id.nav_tabs);
+        navBack = findViewById(R.id.nav_back);
+        navForward = findViewById(R.id.nav_forward);
         menuIcon = findViewById(R.id.icon_menu);
         findBar = findViewById(R.id.find_bar);
         findInput = findViewById(R.id.find_input);
@@ -1368,6 +1373,23 @@ public class MainActivity extends Activity {
         else searchBackground.reverseTransition(360);
     }
 
+    private void updateNavIndicators() {
+        View active = null;
+        if (mode == Mode.HOME) active = navHome;
+        else if (pageVisible && "tabs".equals(pageKind)) active = navTabs;
+        else if (menuPopup != null && menuPopup.isShowing()) active = navMenu;
+        setNavActive(navBack, navBack == active);
+        setNavActive(navForward, navForward == active);
+        setNavActive(navHome, navHome == active);
+        setNavActive(navTabs, navTabs == active);
+        setNavActive(navMenu, navMenu == active);
+    }
+
+    private void setNavActive(View view, boolean active) {
+        if (view != null) view.setBackgroundResource(active
+                ? R.drawable.bg_nav_active : R.drawable.bg_nav_item);
+    }
+
     private void updateEngineBadge() {
         if (engineBadge == null) return;
         SearchEngine engine = currentEngine == null ? SearchEngine.byId(null) : currentEngine;
@@ -1997,6 +2019,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateChrome() {
+        updateNavIndicators();
         if (urlText == null) return;
         String url = currentTab == null ? null : currentTab.url;
         if (url == null || url.isEmpty() || "about:blank".equals(url)) {
@@ -4317,6 +4340,7 @@ public class MainActivity extends Activity {
                 if (menuIcon != null) {
                     menuIcon.setImageTintList(android.content.res.ColorStateList.valueOf(colorOnSurfaceVariant));
                 }
+                updateNavIndicators();
             }
         });
         menuPopup = popup;
@@ -4331,6 +4355,7 @@ public class MainActivity extends Activity {
         if (menuIcon != null) {
             menuIcon.setImageTintList(android.content.res.ColorStateList.valueOf(colorPrimary));
         }
+        updateNavIndicators();
         panel.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
                 .setDuration(210)
                 .setInterpolator(new PathInterpolator(0.2f, 0.9f, 0.2f, 1f))
@@ -4696,6 +4721,7 @@ public class MainActivity extends Activity {
         hideKeyboard();
         pageKind = kind;
         pageVisible = true;
+        updateNavIndicators();
         pageTitleView.setText(titleRes);
         pageContent.removeAllViews();
         if (same) {
@@ -4711,6 +4737,7 @@ public class MainActivity extends Activity {
         if (!pageVisible) return;
         pageVisible = false;
         pageKind = null;
+        updateNavIndicators();
         handler.removeCallbacks(downloadsTickRunnable);
         if (pomodoroPageUpdater != null) {
             handler.removeCallbacks(pomodoroPageUpdater);
