@@ -174,6 +174,23 @@
                 android:textSize="13sp" />
 
             <Button
+                android:id="@+id/settings_search_position"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_button_tonal"
+                android:fontFamily="sans-serif-medium"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:stateListAnimator="@null"
+                android:text="@string/search_position"
+                android:textAllCaps="false"
+                android:textColor="@color/primary"
+                android:textSize="13sp" />
+
+            <Button
                 android:id="@+id/settings_weather_source"
                 android:layout_width="wrap_content"
                 android:layout_height="42dp"
@@ -279,6 +296,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/settings_about"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/settings_core"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="内核：系统 WebView"
                 android:textColor="@color/on_surface_variant"
                 android:textSize="11sp" />
         </LinearLayout>

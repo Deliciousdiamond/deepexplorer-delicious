@@ -20,6 +20,7 @@ public final class SettingsStore {
     private static final String KEY_DOWNLOAD_IDS = "download_ids";
     private static final String KEY_BANNER_DISMISSED = "banner_dismissed_id";
     private static final String KEY_WEATHER_SOURCE = "weather_source";
+    private static final String KEY_SEARCH_POSITION = "search_position";
     public static final String PROVIDER_DEEPSEEK = "deepseek";
     public static final String PROVIDER_CUSTOM = "custom";
     public static final String MODEL_CHAT = "deepseek-chat";
@@ -48,6 +49,15 @@ public final class SettingsStore {
     public static void setCustomAi(Context context, boolean custom) {
         prefs(context).edit().putString(KEY_AI_PROVIDER,
                 custom ? PROVIDER_CUSTOM : PROVIDER_DEEPSEEK).apply();
+    }
+
+    public static String getSearchPosition(Context context) {
+        return "bottom".equals(prefs(context).getString(KEY_SEARCH_POSITION, "top")) ? "bottom" : "top";
+    }
+
+    public static void setSearchPosition(Context context, String value) {
+        prefs(context).edit().putString(KEY_SEARCH_POSITION,
+                "bottom".equals(value) ? "bottom" : "top").apply();
     }
 
     public static String getWeatherSource(Context context) {

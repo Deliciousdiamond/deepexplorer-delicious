@@ -183,6 +183,8 @@ public class MainActivity extends Activity {
     private static final int BANNER_RED = 0xFFB3261E;
     private static final int BANNER_GREEN = 0xFF1B7F4B;
     private static final int REQ_BG_IMAGE = 41;
+    private static final int REQ_PASSWORD_PIN = 42;
+    private String pendingPasswordHost;
     private static final long DIAGNOSTIC_COOLDOWN_MS = 5L * 60L * 1000L;
     private static final long DOWNLOAD_BANNER_AUTO_HIDE_MS = 2000L;
     private static final String[] OVERSEAS_HOSTS = {
@@ -798,6 +800,23 @@ public class MainActivity extends Activity {
         });
         webView.addJavascriptInterface(new ScrollBridge(tab), "DeepExplorerScroll");
         webView.addJavascriptInterface(new ErrorBridge(tab), "ErrorPage");
+        webView.addJavascriptInterface(new PasswordBridge(), "DeepExplorerPasswords");
+        webView.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                WebView.HitTestResult hit = webView.getHitTestResult();
+                if (hit == null) return false;
+                int type = hit.getType();
+                String extra = hit.getExtra();
+                boolean image = type == WebView.HitTestResult.IMAGE_TYPE
+                        || type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+                        || type == WebView.HitTestResult.IMAGE_ANCHOR_TYPE;
+                boolean link = type == WebView.HitTestResult.SRC_ANCHOR_TYPE;
+                if ((!image && !link) || extra == null || extra.isEmpty()) return false;
+                showWebContextMenu(tab, image ? extra : null, link ? extra : null);
+                return true;
+            }
+        });
         if (Build.VERSION.SDK_INT >= 23) {
             webView.setOnScrollChangeListener(new View.OnScrollChangeListener() {
                 private int lastY;
@@ -860,6 +879,7 @@ public class MainActivity extends Activity {
                     updateChrome();
                 }
                 injectWebsiteFont(view);
+                injectPasswordScript(view);
                 installScrollWatcher(view);
                 trimCacheIfNeeded();
                 if (tabAdapter != null) tabAdapter.notifyDataSetChanged();
@@ -974,6 +994,7 @@ public class MainActivity extends Activity {
         if (findActive) hideFindBar();
         if (mode == Mode.AI) cancelAiStream();
         mode = Mode.HOME;
+        applySearchPosition();
         browserFrame.setVisibility(View.GONE);
         topBar.setVisibility(View.GONE);
         progress.setVisibility(View.GONE);
@@ -1000,6 +1021,7 @@ public class MainActivity extends Activity {
             try { currentTab.webView.onPause(); } catch (Throwable ignored) { }
         }
         mode = Mode.AI;
+        applySearchPosition();
         browserFrame.setVisibility(View.GONE);
         topBar.setVisibility(View.GONE);
         progress.setVisibility(View.GONE);
@@ -2487,6 +2509,192 @@ public class MainActivity extends Activity {
         long speed;
     }
 
+    private void injectPasswordScript(WebView view) {
+        final String js = "(function(){"
+                + "if(window.__depw)return;window.__depw=true;"
+                + "document.addEventListener('focusin',function(e){"
+                + "var t=e.target;if(!t||t.tagName!=='INPUT'||t.type!=='password'||window.__depwAsked)return;"
+                + "window.__depwAsked=true;try{DeepExplorerPasswords.onPasswordFocus(location.hostname);}catch(err){}},true);"
+                + "document.addEventListener('submit',function(e){"
+                + "var f=e.target;if(!f||!f.querySelector)return;var p=f.querySelector('input[type=password]');"
+                + "if(!p||!p.value)return;var doc=f;"
+                + "var u=doc.querySelector('input[type=email],input[type=text],input[type=tel],input[name*=user i],input[name*=email i],input[autocomplete=username]');"
+                + "try{DeepExplorerPasswords.onPasswordSubmit(location.hostname,u?u.value:'',p.value);}catch(err){}},true);"
+                + "})();";
+        try {
+            view.evaluateJavascript(js, null);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void requestPasswordFill(final String host) {
+        android.app.KeyguardManager km =
+                (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (km == null) return;
+        Intent intent = km.createConfirmDeviceCredentialIntent(
+                getString(R.string.password_pin_title), getString(R.string.password_pin_message));
+        if (intent == null) {
+            Toast.makeText(this, R.string.password_pin_unavailable, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        pendingPasswordHost = host;
+        startActivityForResult(intent, REQ_PASSWORD_PIN);
+    }
+
+    private void fillSavedPassword(String host) {
+        String[] saved = PasswordStore.get(this, host);
+        if (saved == null || currentTab == null || currentTab.webView == null) return;
+        try {
+            String pageHost = hostOf(currentTab.url);
+            if (pageHost != null && !pageHost.equalsIgnoreCase(host)) return;
+            String js = "(function(){"
+                    + "var u=" + org.json.JSONObject.quote(saved[0])
+                    + ",p=" + org.json.JSONObject.quote(saved[1]) + ";"
+                    + "var ps=document.querySelectorAll('input[type=password]');"
+                    + "for(var i=0;i<ps.length;i++){ps[i].value=p;ps[i].dispatchEvent(new Event('input',{bubbles:true}));ps[i].dispatchEvent(new Event('change',{bubbles:true}));}"
+                    + "var us=document.querySelectorAll('input[type=email],input[type=text],input[type=tel],input[name*=user i],input[name*=email i],input[autocomplete=username]');"
+                    + "for(var j=0;j<us.length;j++){if(us[j].offsetParent!==null){us[j].value=u;us[j].dispatchEvent(new Event('input',{bubbles:true}));us[j].dispatchEvent(new Event('change',{bubbles:true}));break;}}"
+                    + "})();";
+            currentTab.webView.evaluateJavascript(js, null);
+            Toast.makeText(this, R.string.password_filled, Toast.LENGTH_SHORT).show();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private final class PasswordBridge {
+        @android.webkit.JavascriptInterface
+        public void onPasswordFocus(final String host) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (host == null || host.isEmpty()) return;
+                    String normalized = host.toLowerCase(Locale.US);
+                    if (PasswordStore.has(MainActivity.this, normalized)) {
+                        requestPasswordFill(normalized);
+                    }
+                }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void onPasswordSubmit(final String host, final String username, final String password) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (host == null || host.isEmpty() || password == null || password.isEmpty()) return;
+                    final String normalized = host.toLowerCase(Locale.US);
+                    String[] saved = PasswordStore.get(MainActivity.this, normalized);
+                    if (saved != null && password.equals(saved[1])) return;
+                    String userText = username == null || username.isEmpty()
+                            ? getString(R.string.password_no_username) : username;
+                    new android.app.AlertDialog.Builder(MainActivity.this)
+                            .setTitle(R.string.password_save_title)
+                            .setMessage(getString(R.string.password_save_message, normalized, userText))
+                            .setPositiveButton(R.string.save, new android.content.DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(android.content.DialogInterface dialog, int which) {
+                                    boolean ok = PasswordStore.save(MainActivity.this, normalized,
+                                            username == null ? "" : username, password);
+                                    Toast.makeText(MainActivity.this,
+                                            ok ? R.string.password_saved : R.string.password_save_failed,
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            })
+                            .setNegativeButton(R.string.cancel, null)
+                            .show();
+                }
+            });
+        }
+    }
+
+    private void showWebContextMenu(final BrowserTab tab, final String imageUrl, final String linkUrl) {
+        final java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+        final java.util.ArrayList<Runnable> actions = new java.util.ArrayList<>();
+        if (imageUrl != null) {
+            labels.add(getString(R.string.ctx_download_image));
+            actions.add(new Runnable() {
+                @Override
+                public void run() {
+                    showDownloadConfirmation(imageUrl, tab.mobileUserAgent, "", "image/*", tab.url);
+                }
+            });
+            labels.add(getString(R.string.ctx_preview_image));
+            actions.add(new Runnable() {
+                @Override
+                public void run() {
+                    previewImage(imageUrl);
+                }
+            });
+            labels.add(getString(R.string.ctx_copy_image_url));
+            actions.add(new Runnable() {
+                @Override
+                public void run() {
+                    copyToClipboard(imageUrl);
+                }
+            });
+        }
+        if (linkUrl != null) {
+            labels.add(getString(R.string.ctx_open_new_tab));
+            actions.add(new Runnable() {
+                @Override
+                public void run() {
+                    BrowserTab next = createTab(true);
+                    if (next != null) loadUrlInCurrent(linkUrl);
+                }
+            });
+            labels.add(getString(R.string.ctx_copy_link));
+            actions.add(new Runnable() {
+                @Override
+                public void run() {
+                    copyToClipboard(linkUrl);
+                }
+            });
+        }
+        labels.add(getString(R.string.ctx_ask_ai));
+        actions.add(new Runnable() {
+            @Override
+            public void run() {
+                String target = imageUrl != null ? imageUrl : linkUrl;
+                openAiFromBrowser();
+                sendAi(getString(R.string.ctx_ask_ai_prompt, target));
+            }
+        });
+        new android.app.AlertDialog.Builder(this)
+                .setItems(labels.toArray(new String[0]), new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        dialog.dismiss();
+                        actions.get(which).run();
+                    }
+                })
+                .show();
+    }
+
+    private void previewImage(String url) {
+        try {
+            Dialog dialog = new Dialog(this);
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            WebView view = new WebView(this);
+            view.setBackgroundColor(Color.BLACK);
+            WebSettings settings = view.getSettings();
+            settings.setBuiltInZoomControls(true);
+            settings.setDisplayZoomControls(false);
+            settings.setAllowFileAccess(false);
+            view.loadUrl(url);
+            dialog.setContentView(view);
+            dialog.setCanceledOnTouchOutside(true);
+            dialog.show();
+            Window window = dialog.getWindow();
+            if (window != null) {
+                android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+                window.setLayout((int) (dm.widthPixels * 0.92f), (int) (dm.heightPixels * 0.7f));
+                window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+            }
+        } catch (Throwable t) {
+            Toast.makeText(this, R.string.preview_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void showDownloadConfirmation(String url, String userAgent, String contentDisposition,
                                           String mimeType, String referer) {
         if (url == null || url.isEmpty()) return;
@@ -3539,6 +3747,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PASSWORD_PIN) {
+            if (resultCode == RESULT_OK && pendingPasswordHost != null) {
+                fillSavedPassword(pendingPasswordHost);
+            }
+            pendingPasswordHost = null;
+            return;
+        }
         if (requestCode != REQ_BG_IMAGE || resultCode != RESULT_OK
                 || data == null || data.getData() == null) {
             return;
@@ -4612,6 +4827,12 @@ public class MainActivity extends Activity {
                 showWeatherSourceDialog();
             }
         });
+        settingsPage.findViewById(R.id.settings_search_position).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showSearchPositionDialog();
+            }
+        });
         settingsPage.findViewById(R.id.settings_clear).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -4747,6 +4968,51 @@ public class MainActivity extends Activity {
         pomodoroPageUpdater.run();
     }
 
+    private String searchPositionLabel() {
+        return getString("bottom".equals(SettingsStore.getSearchPosition(this))
+                ? R.string.search_position_bottom : R.string.search_position_top);
+    }
+
+    private void showSearchPositionDialog() {
+        final String[] values = {"top", "bottom"};
+        final String[] labels = {getString(R.string.search_position_top),
+                getString(R.string.search_position_bottom)};
+        String current = SettingsStore.getSearchPosition(this);
+        int checked = "bottom".equals(current) ? 1 : 0;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.search_position)
+                .setSingleChoiceItems(labels, checked, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        SettingsStore.setSearchPosition(MainActivity.this, values[which]);
+                        Button button = settingsPage.findViewById(R.id.settings_search_position);
+                        if (button != null) {
+                            button.setText(getString(R.string.search_position) + "：" + searchPositionLabel());
+                        }
+                        applySearchPosition();
+                        dialog.dismiss();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void applySearchPosition() {
+        if (homeContent == null || searchBox == null) return;
+        boolean bottom = mode != Mode.AI
+                && "bottom".equals(SettingsStore.getSearchPosition(this));
+        homeContent.removeView(searchBox);
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) searchBox.getLayoutParams();
+        params.topMargin = bottom ? dp(8) : dp(18);
+        params.bottomMargin = bottom ? dp(8) : 0;
+        searchBox.setLayoutParams(params);
+        if (bottom) {
+            homeContent.addView(searchBox);
+        } else {
+            homeContent.addView(searchBox, 1);
+        }
+    }
+
     void openWidgetManager() {
         showSettings(false);
         if (homeWidgets != null) {
@@ -4769,8 +5035,21 @@ public class MainActivity extends Activity {
         settingsKeyInput.setSelection(settingsKeyInput.getText().length());
         Button weatherSource = settingsPage.findViewById(R.id.settings_weather_source);
         weatherSource.setText(getString(R.string.weather_source) + "：" + weatherSourceLabel());
+        Button searchPos = settingsPage.findViewById(R.id.settings_search_position);
+        searchPos.setText(getString(R.string.search_position) + "：" + searchPositionLabel());
         TextView about = settingsPage.findViewById(R.id.settings_about);
         about.setText(R.string.settings_about);
+        TextView coreInfo = settingsPage.findViewById(R.id.settings_core);
+        if (coreInfo != null) {
+            String coreVersion = Build.VERSION.RELEASE;
+            try {
+                if (Build.VERSION.SDK_INT >= 26 && WebView.getCurrentWebViewPackage() != null) {
+                    coreVersion = WebView.getCurrentWebViewPackage().versionName;
+                }
+            } catch (Throwable ignored) {
+            }
+            coreInfo.setText("内核：系统 WebView " + coreVersion);
+        }
         updateStorageText();
         handler.removeCallbacks(settingsStorageUpdater);
         handler.post(settingsStorageUpdater);

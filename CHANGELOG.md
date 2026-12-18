@@ -2,6 +2,16 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.0.0.core — 2026-12-18
+
+- Long-press menus on web pages: image → download / preview / copy address / ask AI;
+  link → open in new tab / copy link / ask AI. Plain text keeps native selection.
+- Password manager: detects login submits, offers to save, stores passwords encrypted
+  with an Android Keystore AES key, and asks for the device PIN/pattern before filling.
+- Home search bar can be placed at the top or bottom from Settings → 首页组件.
+- Settings shows the system WebView core version; version naming switches to .core.
+  No separate browser engine was bundled — the light system WebView core is used.
+
 ## 4.2.2 — 2026-12-17
 
 - AI replies now render common LaTeX formulas (fractions, subscripts, superscripts,
