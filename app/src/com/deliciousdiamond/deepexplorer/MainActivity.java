@@ -117,6 +117,7 @@ public class MainActivity extends Activity {
     private boolean saveAnimating;
     private Runnable pomodoroPageUpdater;
     private View navMenu;
+    private View bottomNav;
     private View navHome, navTabs, navBack, navForward;
     private ImageView menuIcon;
     private LinearLayout findBar;
@@ -355,6 +356,7 @@ public class MainActivity extends Activity {
         incognitoBadge = findViewById(R.id.incognito_badge);
         fabTouchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         navMenu = findViewById(R.id.nav_menu);
+        bottomNav = findViewById(R.id.bottom_nav);
         navHome = findViewById(R.id.nav_home);
         navTabs = findViewById(R.id.nav_tabs);
         navBack = findViewById(R.id.nav_back);
@@ -1374,6 +1376,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateNavIndicators() {
+        updateBottomNavVisibility();
         View active = null;
         if (mode == Mode.HOME) active = navHome;
         else if (pageVisible && "tabs".equals(pageKind)) active = navTabs;
@@ -1383,6 +1386,11 @@ public class MainActivity extends Activity {
         setNavActive(navHome, navHome == active);
         setNavActive(navTabs, navTabs == active);
         setNavActive(navMenu, navMenu == active);
+    }
+
+    private void updateBottomNavVisibility() {
+        if (bottomNav == null) return;
+        bottomNav.setVisibility((settingsPageVisible || pageVisible) ? View.GONE : View.VISIBLE);
     }
 
     private void setNavActive(View view, boolean active) {
@@ -5056,6 +5064,7 @@ public class MainActivity extends Activity {
         if (settingsPage == null) return;
         if (!settingsPageVisible) {
             settingsPageVisible = true;
+            updateBottomNavVisibility();
             enterPage(settingsPage);
         }
         settingsKeyInput.setText(SettingsStore.getApiKey(this));
