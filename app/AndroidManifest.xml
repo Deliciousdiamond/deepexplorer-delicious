@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.deliciousdiamond.deepexplorer"
     android:versionCode="59"
-    android:versionName="5.0.0.core">
+    android:versionName="5.0.0">
 
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="29" />
 

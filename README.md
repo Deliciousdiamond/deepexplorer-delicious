@@ -5,6 +5,8 @@
 # 深探 / DeepExplorer
 
 > 🌊 项目主页：https://deliciousdiamond.github.io/deepexplorer-delicious/
+>
+> 🧬 Core 版本仓库：https://github.com/Deliciousdiamond/deepexplorer-delicious-core
 
 一个 210KB 左右的安卓浏览器，自带 DeepSeek 对话。（不是浏览器提供的回答！）
 
@@ -108,7 +110,7 @@
 
 ## 最近更新（5.x）
 
-- **5.0.0.core**：长按网页菜单（图片下载/预览、链接新标签/复制、问 AI）；密码保管器（Keystore 加密 + 设备 PIN 验证后自动填入）；首页搜索栏可置顶/置底；显示系统 WebView 内核版本
+- **5.0.0**：长按网页菜单（图片下载/预览、链接新标签/复制、问 AI）；密码保管器（Keystore 加密 + 设备 PIN 验证后自动填入）；首页搜索栏可置顶/置底；显示系统 WebView 内核版本
 - **4.2.2**：AI 回复支持常见 LaTeX 公式渲染；修 AI 顶栏文字透出
 - **4.2.1**：组件右下角水印从文字改为小图形
 - **4.2.0**：每个组件右下角加功能水印；删除地址组件
