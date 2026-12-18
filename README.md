@@ -6,8 +6,6 @@
 
 > 🌊 项目主页：https://deliciousdiamond.github.io/deepexplorer-delicious/
 >
-> 🧬 Core 版本仓库：https://github.com/Deliciousdiamond/deepexplorer-delicious-core
-
 一个 210KB 左右的安卓浏览器，自带 DeepSeek 对话。（不是浏览器提供的回答！）
 
 不用 Gradle，不用 AndroidX，不用一堆依赖——纯 WebView + 原生 View 手写出来的。

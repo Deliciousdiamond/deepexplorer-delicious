@@ -9,8 +9,7 @@ All notable changes are documented here. Version format follows `1.x.y`.
 - Password manager: detects login submits, offers to save, stores passwords encrypted
   with an Android Keystore AES key, and asks for the device PIN/pattern before filling.
 - Home search bar can be placed at the top or bottom from Settings → 首页组件.
-- Settings shows the system WebView core version; version naming switches to .core.
-  This repository is the standard build using the system WebView; the .core build lives in deepexplorer-delicious-core.
+- Settings shows the system WebView core version.
 
 ## 4.2.2 — 2026-12-17
 
