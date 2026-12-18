@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.0.2 — 2026-12-18
+
+- Shrunk the bottom-nav active highlight into a smaller floating capsule instead of
+  filling the whole tab cell.
+
 ## 5.0.1 — 2026-12-18
 
 - Bottom navigation is now a floating rounded island with margins, shadow and a
