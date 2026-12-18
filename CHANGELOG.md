@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.1.0 — 2026-12-18
+
+- Added launcher AppWidgets for Weather, Quote, Note, Todo and Pomodoro.
+  They read the same caches as the home widgets and open the app when tapped.
+
 ## 5.0.4 — 2026-12-18
 
 - Restored the bottom navigation island after closing Settings.

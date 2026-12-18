@@ -139,6 +139,7 @@ final class HomeWidgets {
             }
         }
         if (!any) addEmptyState();
+        DesktopWidgets.updateAll(activity);
         WidgetStore.Item quote = WidgetStore.find(items, WidgetStore.QUOTE);
         if (quote != null && quote.enabled) {
             quotes.refreshQuote(false, new Runnable() {
