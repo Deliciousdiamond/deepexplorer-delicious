@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.2.0.unavailable — 2026-12-23
+
+- Login entry shows a red cross and "登录不可用" until the Supabase SMTP/OTP
+  email template is configured.
+
 ## 5.2.0 — 2026-12-23
 
 - Added Supabase account login/registration with email or phone OTP.
