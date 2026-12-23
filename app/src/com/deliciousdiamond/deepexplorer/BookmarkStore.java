@@ -83,6 +83,29 @@ public final class BookmarkStore {
         save(context, items);
     }
 
+    static JSONArray toJson(Context context) {
+        JSONArray array = new JSONArray();
+        for (Item item : list(context)) {
+            try { JSONObject o = new JSONObject(); o.put("title", item.title); o.put("url", item.url); array.put(o); } catch (Throwable ignored) {}
+        }
+        return array;
+    }
+
+    static void mergeJson(Context context, JSONArray cloud) {
+        if (cloud == null) return;
+        List<Item> items = list(context);
+        for (int i = 0; i < cloud.length(); i++) {
+            JSONObject o = cloud.optJSONObject(i);
+            if (o == null) continue;
+            String url = o.optString("url", "");
+            if (url.isEmpty()) continue;
+            boolean found = false;
+            for (Item item : items) if (url.equals(item.url)) { found = true; break; }
+            if (!found && items.size() < MAX) items.add(new Item(o.optString("title", url), url));
+        }
+        save(context, items);
+    }
+
     private static void save(Context context, List<Item> items) {
         JSONArray array = new JSONArray();
         for (Item item : items) {

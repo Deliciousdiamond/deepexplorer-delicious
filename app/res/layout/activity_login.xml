@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_app">
+
+    <LinearLayout android:id="@+id/login_page" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="24dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="36dp" android:text="登录账号，探索更多" android:textColor="@color/on_bg" android:textSize="26sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="登录或注册你的账号" android:textColor="@color/on_surface_variant" android:textSize="13sp" />
+
+        <EditText android:id="@+id/login_identifier" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="28dp" android:background="@drawable/bg_input" android:hint="邮箱 / 手机号" android:inputType="textEmailAddress" android:paddingStart="14dp" android:paddingEnd="14dp" android:textSize="15sp" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <TextView android:id="@+id/login_country_code" android:layout_width="wrap_content" android:layout_height="52dp" android:background="@drawable/bg_input" android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="+86" android:textColor="@color/on_bg" android:textSize="14sp" />
+            <EditText android:id="@+id/login_password" android:layout_width="0dp" android:layout_height="52dp" android:layout_marginStart="8dp" android:layout_weight="1" android:background="@drawable/bg_input" android:hint="密码" android:inputType="textPassword" android:paddingStart="14dp" android:paddingEnd="14dp" android:textSize="15sp" />
+        </LinearLayout>
+        <TextView android:id="@+id/login_strength" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="密码安全度：--" android:textColor="@color/on_surface_variant" android:textSize="11sp" />
+
+        <Button android:id="@+id/login_continue" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="22dp" android:background="@drawable/bg_button_primary" android:enabled="false" android:text="继续" android:textAllCaps="false" android:textColor="@color/on_primary" android:textSize="15sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="登录后可在多台设备同步书签和浏览记录。" android:textColor="@color/on_surface_variant" android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/verify_page" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="24dp" android:visibility="gone">
+        <Button android:id="@+id/verify_back" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginTop="20dp" android:background="@null" android:text="← 返回" android:textAllCaps="false" android:textColor="@color/on_surface_variant" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="验证您的登录或注册" android:textColor="@color/on_bg" android:textSize="26sp" android:textStyle="bold" />
+        <TextView android:id="@+id/verify_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="一次性登录令牌已送达到您的邮箱。" android:textColor="@color/on_surface_variant" android:textSize="13sp" />
+        <EditText android:id="@+id/verify_code" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="28dp" android:background="@drawable/bg_input" android:hint="输入验证码" android:inputType="number" android:paddingStart="14dp" android:paddingEnd="14dp" android:textSize="18sp" />
+        <Button android:id="@+id/verify_button" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="22dp" android:background="@drawable/bg_button_primary" android:text="验证并登录" android:textAllCaps="false" android:textColor="@color/on_primary" android:textSize="15sp" />
+    </LinearLayout>
+</FrameLayout>

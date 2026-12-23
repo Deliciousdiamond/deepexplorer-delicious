@@ -880,6 +880,11 @@ public class MainActivity extends Activity {
                         if (tab.title == null || tab.title.isEmpty()) tab.title = hostLabel(url);
                     }
                 }
+                if (tab != null && !incognito && url != null
+                        && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    HistoryStore.add(MainActivity.this, tab.title, url);
+                    maybeSync();
+                }
                 if (view == currentWebView()) {
                     progress.setVisibility(View.GONE);
                     fadePageIn(view);
@@ -4246,6 +4251,89 @@ public class MainActivity extends Activity {
                 Toast.LENGTH_SHORT).show();
     }
 
+    private void showHistoryDialog() {
+        final java.util.List<HistoryStore.Item> items = HistoryStore.list(this);
+        if (items.isEmpty()) {
+            Toast.makeText(this, "还没有浏览记录", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] labels = new String[Math.min(items.size(), 30)];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = items.get(i).title + "\n" + items.get(i).url;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("历史记录")
+                .setItems(labels, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        loadUrlInCurrent(items.get(which).url);
+                    }
+                })
+                .show();
+    }
+
+    private long lastSyncAt;
+
+    private void maybeSync() {
+        if (AccountStore.isLoggedIn(this) && System.currentTimeMillis() - lastSyncAt > 30000L) {
+            lastSyncAt = System.currentTimeMillis();
+            SupabaseClient.syncIfLoggedIn(this);
+        }
+    }
+
+    private View accountHeader() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(10), dp(10), dp(10), dp(10));
+        row.setBackgroundResource(R.drawable.bg_widget_row);
+        ImageView avatar = new ImageView(this);
+        avatar.setImageResource(R.drawable.ic_ai);
+        avatar.setImageTintList(android.content.res.ColorStateList.valueOf(colorPrimary));
+        avatar.setBackgroundResource(R.drawable.bg_icon_ripple);
+        avatar.setPadding(dp(9), dp(9), dp(9), dp(9));
+        row.addView(avatar, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView name = new TextView(this);
+        name.setText(AccountStore.isLoggedIn(this) ? AccountStore.identifier(this) : "未登录");
+        name.setTextColor(colorOnSurface);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        TextView sub = new TextView(this);
+        sub.setText(AccountStore.isLoggedIn(this) ? "已登录 · 书签与历史记录自动同步" : "登录 / 注册，同步书签和浏览记录");
+        sub.setTextColor(colorOnSurfaceVariant);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        texts.addView(name);
+        texts.addView(sub);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        textParams.leftMargin = dp(10);
+        row.addView(texts, textParams);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (menuPopup != null) menuPopup.dismiss();
+                if (AccountStore.isLoggedIn(MainActivity.this)) {
+                    new android.app.AlertDialog.Builder(MainActivity.this)
+                            .setTitle("账号")
+                            .setMessage(AccountStore.identifier(MainActivity.this))
+                            .setPositiveButton("退出登录", new android.content.DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(android.content.DialogInterface d, int w) {
+                                    AccountStore.clear(MainActivity.this);
+                                    Toast.makeText(MainActivity.this, "已退出登录", Toast.LENGTH_SHORT).show();
+                                }
+                            })
+                            .setNegativeButton(R.string.cancel, null)
+                            .show();
+                } else {
+                    startActivity(new Intent(MainActivity.this, LoginActivity.class));
+                }
+            }
+        });
+        return row;
+    }
+
     private void showPageMenu() {
         hideKeyboard();
         if (menuPopup != null && menuPopup.isShowing()) {
@@ -4258,6 +4346,14 @@ public class MainActivity extends Activity {
         panel.setBackgroundResource(R.drawable.bg_glass_panel);
         panel.setPadding(dp(6), dp(7), dp(6), dp(7));
         panel.setLayoutParams(new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        panel.addView(accountHeader());
+        panel.addView(menuRow(R.drawable.ic_tabs, "历史记录", false, new Runnable() {
+            @Override
+            public void run() {
+                showHistoryDialog();
+            }
+        }));
 
         final boolean isBrowser = mode == Mode.BROWSER;
         final boolean bookmarked = isBrowser && currentTab != null && currentTab.url != null
@@ -4427,6 +4523,7 @@ public class MainActivity extends Activity {
             return;
         }
         boolean added = BookmarkStore.toggle(this, currentTab.title, currentTab.url);
+        SupabaseClient.syncIfLoggedIn(this);
         Toast.makeText(this, added ? R.string.bookmark_added : R.string.bookmark_removed, Toast.LENGTH_SHORT).show();
     }
 
@@ -4512,6 +4609,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void onClick(View v) {
                     BookmarkStore.remove(MainActivity.this, item.url);
+                    SupabaseClient.syncIfLoggedIn(MainActivity.this);
                     showBookmarks();
                 }
             });
@@ -5177,6 +5275,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        SupabaseClient.syncIfLoggedIn(this);
         if (mode == Mode.BROWSER && currentTab != null) currentTab.webView.onResume();
         if (mode == Mode.HOME) updateHomeBackgroundVisibility();
         if (aiWebView != null) aiWebView.onResume();

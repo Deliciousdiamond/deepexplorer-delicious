@@ -2,6 +2,14 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.2.0 — 2026-12-23
+
+- Added Supabase account login/registration with email or phone OTP.
+- Added account card in the bottom menu, login page, password strength hint and
+  animated verification page.
+- Bookmarks and local browsing history are recorded and synced to Supabase user
+  metadata after login; menu adds a History entry.
+
 ## 5.1.0 — 2026-12-18
 
 - Added launcher AppWidgets for Weather, Quote, Note, Todo and Pomodoro.
