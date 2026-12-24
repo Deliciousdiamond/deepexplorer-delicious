@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.3.0 — 2026-12-24
+
+- Restored account login after configuring Supabase custom SMTP (QQ mail) and
+  OTP email templates. Verification codes are now delivered by email.
+
 ## 5.2.0.unavailable — 2026-12-23
 
 - Login entry shows a red cross and "登录不可用" until the Supabase SMTP/OTP

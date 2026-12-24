@@ -4289,20 +4289,19 @@ public class MainActivity extends Activity {
         row.setBackgroundResource(R.drawable.bg_widget_row);
         final boolean loggedIn = AccountStore.isLoggedIn(this);
         ImageView avatar = new ImageView(this);
-        avatar.setImageResource(loggedIn ? R.drawable.ic_ai : R.drawable.ic_close);
-        avatar.setImageTintList(android.content.res.ColorStateList.valueOf(
-                loggedIn ? colorPrimary : getColorCompat(R.color.error)));
+        avatar.setImageResource(R.drawable.ic_ai);
+        avatar.setImageTintList(android.content.res.ColorStateList.valueOf(colorPrimary));
         avatar.setBackgroundResource(R.drawable.bg_icon_ripple);
         avatar.setPadding(dp(9), dp(9), dp(9), dp(9));
         row.addView(avatar, new LinearLayout.LayoutParams(dp(40), dp(40)));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView name = new TextView(this);
-        name.setText(loggedIn ? AccountStore.identifier(this) : "登录不可用");
-        name.setTextColor(loggedIn ? colorOnSurface : getColorCompat(R.color.error));
+        name.setText(loggedIn ? AccountStore.identifier(this) : "未登录");
+        name.setTextColor(colorOnSurface);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         TextView sub = new TextView(this);
-        sub.setText(loggedIn ? "已登录 · 书签与历史记录自动同步" : "当前版本暂不支持登录与云同步");
+        sub.setText(loggedIn ? "已登录 · 书签与历史记录自动同步" : "登录 / 注册，同步书签和浏览记录");
         sub.setTextColor(colorOnSurfaceVariant);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         texts.addView(name);
@@ -4315,10 +4314,6 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 if (menuPopup != null) menuPopup.dismiss();
-                if (!AccountStore.isLoggedIn(MainActivity.this)) {
-                    Toast.makeText(MainActivity.this, "登录不可用", Toast.LENGTH_SHORT).show();
-                    return;
-                }
                 if (AccountStore.isLoggedIn(MainActivity.this)) {
                     new android.app.AlertDialog.Builder(MainActivity.this)
                             .setTitle("账号")
