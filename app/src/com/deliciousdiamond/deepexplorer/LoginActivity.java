@@ -17,9 +17,10 @@ import org.json.JSONObject;
 /** Supabase email / phone OTP login page. */
 public final class LoginActivity extends Activity {
     private EditText identifier, password, code;
+    private TextView successTitle, successCheck;
     private TextView strength, verifySub;
     private Button continueButton, verifyButton;
-    private LinearLayout loginPage, verifyPage;
+    private LinearLayout loginPage, verifyPage, successPage;
     private boolean isEmail;
     private String phoneIdentifier;
 
@@ -34,6 +35,9 @@ public final class LoginActivity extends Activity {
         loginPage = findViewById(R.id.login_page);
         verifyPage = findViewById(R.id.verify_page);
         verifySub = findViewById(R.id.verify_sub);
+        successPage = findViewById(R.id.success_page);
+        successTitle = findViewById(R.id.success_title);
+        successCheck = findViewById(R.id.success_check);
         code = findViewById(R.id.verify_code);
         verifyButton = findViewById(R.id.verify_button);
 
@@ -88,10 +92,8 @@ public final class LoginActivity extends Activity {
                 SupabaseClient.verify(LoginActivity.this, isEmail, phoneIdentifier, token,
                         new SupabaseClient.Callback() {
                             @Override public void ok(JSONObject body) {
-                                Toast.makeText(LoginActivity.this, "登录成功，正在同步书签和历史记录",
-                                        Toast.LENGTH_SHORT).show();
                                 setResult(RESULT_OK);
-                                finish();
+                                showSuccess();
                             }
                             @Override public void fail(String message) {
                                 verifyButton.setEnabled(true);
@@ -102,6 +104,24 @@ public final class LoginActivity extends Activity {
             }
         });
         refreshState();
+    }
+
+    private void showSuccess() {
+        successTitle.setText("成功登录，\n欢迎您，" + AccountProfile.nickname(LoginActivity.this) + "。");
+        verifyPage.animate().alpha(0f).translationX(-dp(40)).setDuration(180).start();
+        successPage.setVisibility(View.VISIBLE);
+        successPage.setAlpha(0f);
+        successCheck.setScaleX(0f);
+        successCheck.setScaleY(0f);
+        successPage.animate().alpha(1f).setDuration(240).start();
+        successCheck.animate().scaleX(1f).scaleY(1f).setStartDelay(140).setDuration(420)
+                .setInterpolator(new android.view.animation.OvershootInterpolator()).start();
+        successPage.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { finish(); }
+        });
+        successPage.postDelayed(new Runnable() {
+            @Override public void run() { finish(); }
+        }, 2800);
     }
 
     private void refreshState() {

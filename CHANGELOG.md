@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.5.2 — 2026-12-24
+
+- After verifying the login code, show a success page with a bold welcome line
+  and a large green tick, then return to the app automatically.
+
 ## 5.5.1 — 2026-12-24
 
 - Removed the placeholder Extensions and Send to device entries from the menu.
