@@ -75,7 +75,7 @@ public final class LoginActivity extends Activity {
                 SupabaseClient.sendOtp(isEmail, phoneIdentifier, pass, new SupabaseClient.Callback() {
                     @Override public void ok(JSONObject body) {
                         continueButton.setText("继续");
-                        continueButton.setEnabled(true);
+                        refreshState();
                         verifySub.setText(isEmail
                                 ? "一次性登录令牌已送达到您的邮箱。"
                                 : "一次性登录令牌已送达到您的手机。");
@@ -83,7 +83,7 @@ public final class LoginActivity extends Activity {
                     }
                     @Override public void fail(String message) {
                         continueButton.setText("继续");
-                        continueButton.setEnabled(true);
+                        refreshState();
                         Toast.makeText(LoginActivity.this, message, Toast.LENGTH_LONG).show();
                     }
                 });
@@ -129,7 +129,9 @@ public final class LoginActivity extends Activity {
         String pass = password.getText().toString();
         boolean ready = !id.isEmpty() && !pass.isEmpty();
         continueButton.setEnabled(ready);
-        continueButton.setAlpha(ready ? 1f : 0.45f);
+        continueButton.setBackgroundResource(ready ? R.drawable.bg_button_primary : R.drawable.bg_button_disabled);
+        continueButton.setTextColor(getResources().getColor(ready ? R.color.on_primary : R.color.on_surface_variant));
+        continueButton.setAlpha(1f);
         int score = 0;
         if (pass.length() >= 6) score++;
         if (pass.length() >= 10) score++;

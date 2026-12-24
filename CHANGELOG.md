@@ -2,6 +2,13 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.4.0 — 2026-12-24
+
+- Account profile personalization: emoji avatar, 8 avatar colors, editable nickname;
+  avatar and nickname are synced to Supabase user_metadata.
+- Login/verify pages restyled with Material Design 3; the Continue button is a
+  true gray disabled button until both identifier and password are filled.
+
 ## 5.3.0 — 2026-12-24
 
 - Restored account login after configuring Supabase custom SMTP (QQ mail) and

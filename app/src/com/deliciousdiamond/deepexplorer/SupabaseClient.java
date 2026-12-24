@@ -98,9 +98,19 @@ final class SupabaseClient {
                     JSONArray cloudHistory = meta == null ? null : meta.optJSONArray("history");
                     if (cloudBookmarks != null) BookmarkStore.mergeJson(c, cloudBookmarks);
                     if (cloudHistory != null) HistoryStore.mergeFromJson(c, cloudHistory);
+                    if (meta != null && !AccountProfile.isCustomized(c)) {
+                        String cloudAvatar = meta.optString("avatar", "");
+                        if (!cloudAvatar.isEmpty()) {
+                            AccountProfile.importFromCloud(c, meta.optString("nickname", ""),
+                                    cloudAvatar, meta.optInt("avatar_color", 0));
+                        }
+                    }
                     JSONObject data = new JSONObject();
                     data.put("bookmarks", BookmarkStore.toJson(c));
                     data.put("history", HistoryStore.toJson(c));
+                    data.put("nickname", AccountProfile.nickname(c));
+                    data.put("avatar", AccountProfile.avatar(c));
+                    data.put("avatar_color", AccountProfile.colorIndex(c));
                     JSONObject update = new JSONObject(); update.put("data", data);
                     request("PUT", "/auth/v1/user", token, update);
                 } catch (Throwable ignored) {

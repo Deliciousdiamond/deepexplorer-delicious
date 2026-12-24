@@ -4272,6 +4272,104 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private void showProfileDialog() {
+        final LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), dp(4));
+        final TextView preview = new TextView(this);
+        preview.setText(AccountProfile.avatar(this));
+        preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
+        preview.setGravity(Gravity.CENTER);
+        preview.setBackgroundResource(R.drawable.bg_avatar_circle);
+        preview.setBackgroundTintList(android.content.res.ColorStateList.valueOf(AccountProfile.color(this)));
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(dp(64), dp(64));
+        previewParams.gravity = Gravity.CENTER_HORIZONTAL;
+        box.addView(preview, previewParams);
+
+        final String[] selectedAvatar = {AccountProfile.avatar(this)};
+        final int[] selectedColor = {AccountProfile.colorIndex(this)};
+        android.widget.GridLayout choices = new android.widget.GridLayout(this);
+        choices.setColumnCount(4);
+        choices.setPadding(0, dp(12), 0, 0);
+        for (int i = 0; i < AccountProfile.AVATARS.length; i++) {
+            final String emoji = AccountProfile.AVATARS[i];
+            Button b = new Button(this);
+            b.setText(emoji);
+            b.setTextSize(20);
+            b.setAllCaps(false);
+            b.setMinWidth(0);
+            b.setMinHeight(0);
+            b.setPadding(0, 0, 0, 0);
+            b.setBackgroundResource(R.drawable.bg_icon_ripple);
+            android.widget.GridLayout.LayoutParams gp = new android.widget.GridLayout.LayoutParams();
+            gp.width = 0;
+            gp.height = dp(44);
+            gp.columnSpec = android.widget.GridLayout.spec(i % 4, 1f);
+            gp.rowSpec = android.widget.GridLayout.spec(i / 4);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    selectedAvatar[0] = emoji;
+                    preview.setText(emoji);
+                }
+            });
+            choices.addView(b, gp);
+        }
+        box.addView(choices);
+        LinearLayout colors = new LinearLayout(this);
+        colors.setGravity(Gravity.CENTER_HORIZONTAL);
+        colors.setPadding(0, dp(6), 0, dp(8));
+        for (int i = 0; i < AccountProfile.COLORS.length; i++) {
+            final int index = i;
+            View dot = new View(this);
+            dot.setBackgroundResource(R.drawable.bg_avatar_circle);
+            dot.setBackgroundTintList(android.content.res.ColorStateList.valueOf(AccountProfile.COLORS[i]));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(28), dp(28));
+            lp.setMargins(dp(4), 0, dp(4), 0);
+            dot.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    selectedColor[0] = index;
+                    preview.setBackgroundTintList(android.content.res.ColorStateList.valueOf(AccountProfile.COLORS[index]));
+                }
+            });
+            colors.addView(dot, lp);
+        }
+        box.addView(colors);
+        final EditText nickname = new EditText(this);
+        nickname.setHint("昵称");
+        nickname.setText(AccountProfile.nickname(this));
+        nickname.setSingleLine(true);
+        nickname.setBackgroundResource(R.drawable.bg_md3_input);
+        nickname.setPadding(dp(16), 0, dp(16), 0);
+        box.addView(nickname, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
+        TextView account = new TextView(this);
+        account.setText(AccountStore.identifier(this));
+        account.setTextColor(getColorCompat(R.color.on_surface_variant));
+        account.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        account.setPadding(0, dp(8), 0, 0);
+        box.addView(account);
+
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("账号与个性化")
+                .setView(box)
+                .setPositiveButton("保存", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) {
+                        AccountProfile.save(MainActivity.this, nickname.getText().toString(),
+                                selectedAvatar[0], selectedColor[0]);
+                        SupabaseClient.syncIfLoggedIn(MainActivity.this);
+                        Toast.makeText(MainActivity.this, "已保存", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNeutralButton("退出登录", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) {
+                        AccountStore.clear(MainActivity.this);
+                        Toast.makeText(MainActivity.this, "已退出登录", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
     private long lastSyncAt;
 
     private void maybeSync() {
@@ -4288,20 +4386,32 @@ public class MainActivity extends Activity {
         row.setPadding(dp(10), dp(10), dp(10), dp(10));
         row.setBackgroundResource(R.drawable.bg_widget_row);
         final boolean loggedIn = AccountStore.isLoggedIn(this);
-        ImageView avatar = new ImageView(this);
-        avatar.setImageResource(R.drawable.ic_ai);
-        avatar.setImageTintList(android.content.res.ColorStateList.valueOf(colorPrimary));
-        avatar.setBackgroundResource(R.drawable.bg_icon_ripple);
-        avatar.setPadding(dp(9), dp(9), dp(9), dp(9));
+        View avatar;
+        if (loggedIn) {
+            TextView av = new TextView(this);
+            av.setText(AccountProfile.avatar(this));
+            av.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+            av.setGravity(Gravity.CENTER);
+            av.setBackgroundResource(R.drawable.bg_avatar_circle);
+            av.setBackgroundTintList(android.content.res.ColorStateList.valueOf(AccountProfile.color(this)));
+            avatar = av;
+        } else {
+            ImageView iv = new ImageView(this);
+            iv.setImageResource(R.drawable.ic_ai);
+            iv.setImageTintList(android.content.res.ColorStateList.valueOf(colorPrimary));
+            iv.setBackgroundResource(R.drawable.bg_icon_ripple);
+            iv.setPadding(dp(9), dp(9), dp(9), dp(9));
+            avatar = iv;
+        }
         row.addView(avatar, new LinearLayout.LayoutParams(dp(40), dp(40)));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView name = new TextView(this);
-        name.setText(loggedIn ? AccountStore.identifier(this) : "未登录");
+        name.setText(loggedIn ? AccountProfile.nickname(this) : "未登录");
         name.setTextColor(colorOnSurface);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         TextView sub = new TextView(this);
-        sub.setText(loggedIn ? "已登录 · 书签与历史记录自动同步" : "登录 / 注册，同步书签和浏览记录");
+        sub.setText(loggedIn ? AccountStore.identifier(this) : "登录 / 注册，同步书签和浏览记录");
         sub.setTextColor(colorOnSurfaceVariant);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         texts.addView(name);
@@ -4315,18 +4425,7 @@ public class MainActivity extends Activity {
             public void onClick(View v) {
                 if (menuPopup != null) menuPopup.dismiss();
                 if (AccountStore.isLoggedIn(MainActivity.this)) {
-                    new android.app.AlertDialog.Builder(MainActivity.this)
-                            .setTitle("账号")
-                            .setMessage(AccountStore.identifier(MainActivity.this))
-                            .setPositiveButton("退出登录", new android.content.DialogInterface.OnClickListener() {
-                                @Override
-                                public void onClick(android.content.DialogInterface d, int w) {
-                                    AccountStore.clear(MainActivity.this);
-                                    Toast.makeText(MainActivity.this, "已退出登录", Toast.LENGTH_SHORT).show();
-                                }
-                            })
-                            .setNegativeButton(R.string.cancel, null)
-                            .show();
+                    showProfileDialog();
                 } else {
                     startActivity(new Intent(MainActivity.this, LoginActivity.class));
                 }
