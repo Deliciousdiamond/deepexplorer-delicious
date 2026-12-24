@@ -18,4 +18,8 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
+    <style name="MenuSheetAnimation">
+        <item name="android:windowEnterAnimation">@anim/menu_sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/menu_sheet_out</item>
+    </style>
 </resources>

@@ -4478,13 +4478,12 @@ public class MainActivity extends Activity {
         final String[] labels = {
                 "收藏夹", "历史记录", "下载", "设置",
                 "主页", "无痕标签页", "添加到收藏夹", isBrowser && desktop ? "手机网站" : "桌面网站",
-                "删除数据", "扩展", "分享", "发送到设备"
+                "删除数据", "分享"
         };
         final int[] icons = {
                 R.drawable.ic_bookmark, R.drawable.ic_tabs, R.drawable.ic_download, R.drawable.ic_settings,
                 R.drawable.ic_home, R.drawable.ic_incognito, R.drawable.ic_bookmark,
-                R.drawable.ic_desktop, R.drawable.ic_trash, R.drawable.ic_more_vert,
-                R.drawable.ic_share, R.drawable.ic_desktop
+                R.drawable.ic_desktop, R.drawable.ic_trash, R.drawable.ic_share
         };
         final Runnable[] actions = new Runnable[]{
                 new Runnable() { @Override public void run() { showBookmarks(); } },
@@ -4500,11 +4499,9 @@ public class MainActivity extends Activity {
                     if (isBrowser) toggleDesktopMode(); else Toast.makeText(MainActivity.this, "先打开一个网页", Toast.LENGTH_SHORT).show();
                 } },
                 new Runnable() { @Override public void run() { clearAllWebViewData(); } },
-                new Runnable() { @Override public void run() { Toast.makeText(MainActivity.this, "扩展功能还没做", Toast.LENGTH_SHORT).show(); } },
                 new Runnable() { @Override public void run() {
                     if (isBrowser) sharePage(); else Toast.makeText(MainActivity.this, "先打开一个网页", Toast.LENGTH_SHORT).show();
-                } },
-                new Runnable() { @Override public void run() { Toast.makeText(MainActivity.this, "发送到设备还没做", Toast.LENGTH_SHORT).show(); } }
+                } }
         };
 
         android.widget.GridLayout grid = new android.widget.GridLayout(this);
@@ -4550,6 +4547,9 @@ public class MainActivity extends Activity {
         sheet.addView(grid, gridParams);
 
         dialog.setContentView(sheet);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setWindowAnimations(R.style.MenuSheetAnimation);
+        }
         dialog.setCanceledOnTouchOutside(true);
         dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
             @Override public void onDismiss(android.content.DialogInterface d) {

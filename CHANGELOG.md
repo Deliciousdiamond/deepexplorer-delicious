@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.5.1 — 2026-12-24
+
+- Removed the placeholder Extensions and Send to device entries from the menu.
+- The three-dot menu sheet now slides up and fades in, and slides down on dismiss.
+
 ## 5.5.0 — 2026-12-24
 
 - Account personalization is now a full-screen settings-style page, with local
