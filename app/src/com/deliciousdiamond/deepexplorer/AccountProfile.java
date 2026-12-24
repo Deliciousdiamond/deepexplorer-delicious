@@ -2,6 +2,13 @@ package com.deliciousdiamond.deepexplorer;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 
 /** Local account profile (nickname + emoji avatar + color), synced via user_metadata. */
 final class AccountProfile {
@@ -40,6 +47,44 @@ final class AccountProfile {
                 .putString("avatar", avatar == null ? AVATARS[0] : avatar)
                 .putInt("color", Math.max(0, Math.min(colorIndex, COLORS.length - 1)))
                 .putBoolean("customized", true).apply();
+    }
+
+    static File imageFile(Context c) {
+        return new File(c.getFilesDir(), "profile_avatar.jpg");
+    }
+
+    static boolean hasCustomImage(Context c) {
+        return prefs(c).getBoolean("custom_image", false) && imageFile(c).exists();
+    }
+
+    static Bitmap loadImage(Context c) {
+        if (!hasCustomImage(c)) return null;
+        try { return BitmapFactory.decodeFile(imageFile(c).getAbsolutePath()); }
+        catch (Throwable ignored) { return null; }
+    }
+
+    static boolean setCustomImage(Context c, Uri uri) {
+        if (uri == null) return false;
+        try (InputStream in = c.getContentResolver().openInputStream(uri);
+             FileOutputStream out = new FileOutputStream(imageFile(c))) {
+            if (in == null) return false;
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+            prefs(c).edit().putBoolean("custom_image", true).putBoolean("customized", true).apply();
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    static void clearCustomImage(Context c) {
+        try { imageFile(c).delete(); } catch (Throwable ignored) {}
+        prefs(c).edit().putBoolean("custom_image", false).apply();
+    }
+
+    static void setUseEmoji(Context c) {
+        prefs(c).edit().putBoolean("custom_image", false).putBoolean("customized", true).apply();
     }
 
     static void importFromCloud(Context c, String nickname, String avatar, int colorIndex) {

@@ -274,6 +274,7 @@ public class MainActivity extends Activity {
     private boolean searchGradientActive;
     private PopupWindow enginePopup;
     private PopupWindow menuPopup;
+    private android.app.Dialog menuDialog;
     private PopupWindow aiQuickPopup;
     private boolean findActive;
 
@@ -4387,7 +4388,14 @@ public class MainActivity extends Activity {
         row.setBackgroundResource(R.drawable.bg_widget_row);
         final boolean loggedIn = AccountStore.isLoggedIn(this);
         View avatar;
-        if (loggedIn) {
+        if (loggedIn && AccountProfile.hasCustomImage(this) && AccountProfile.loadImage(this) != null) {
+            ImageView iv = new ImageView(this);
+            iv.setImageBitmap(AccountProfile.loadImage(this));
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackgroundResource(R.drawable.bg_avatar_circle);
+            iv.setClipToOutline(true);
+            avatar = iv;
+        } else if (loggedIn) {
             TextView av = new TextView(this);
             av.setText(AccountProfile.avatar(this));
             av.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
@@ -4420,12 +4428,18 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         textParams.leftMargin = dp(10);
         row.addView(texts, textParams);
+        TextView chevron = new TextView(this);
+        chevron.setText("›");
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        chevron.setTextColor(colorOnSurfaceVariant);
+        chevron.setPadding(dp(8), 0, 0, 0);
+        row.addView(chevron);
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 if (menuPopup != null) menuPopup.dismiss();
                 if (AccountStore.isLoggedIn(MainActivity.this)) {
-                    showProfileDialog();
+                    startActivity(new Intent(MainActivity.this, ProfileActivity.class));
                 } else {
                     startActivity(new Intent(MainActivity.this, LoginActivity.class));
                 }
@@ -4436,134 +4450,126 @@ public class MainActivity extends Activity {
 
     private void showPageMenu() {
         hideKeyboard();
-        if (menuPopup != null && menuPopup.isShowing()) {
-            menuPopup.dismiss();
+        if (menuDialog != null && menuDialog.isShowing()) {
+            menuDialog.dismiss();
             return;
         }
-        final int width = dp(248);
-        final LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundResource(R.drawable.bg_glass_panel);
-        panel.setPadding(dp(6), dp(7), dp(6), dp(7));
-        panel.setLayoutParams(new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final android.app.Dialog dialog = new android.app.Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setBackgroundResource(R.drawable.bg_menu_sheet);
+        sheet.setPadding(dp(16), dp(10), dp(16), dp(14));
 
-        panel.addView(accountHeader());
-        panel.addView(menuRow(R.drawable.ic_tabs, "历史记录", false, new Runnable() {
-            @Override
-            public void run() {
-                showHistoryDialog();
-            }
-        }));
+        View grabber = new View(this);
+        grabber.setBackgroundResource(R.drawable.bg_grabber);
+        LinearLayout.LayoutParams grabberParams = new LinearLayout.LayoutParams(dp(40), dp(4));
+        grabberParams.gravity = Gravity.CENTER_HORIZONTAL;
+        sheet.addView(grabber, grabberParams);
+
+        View header = accountHeader();
+        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        headerParams.topMargin = dp(10);
+        sheet.addView(header, headerParams);
 
         final boolean isBrowser = mode == Mode.BROWSER;
-        final boolean bookmarked = isBrowser && currentTab != null && currentTab.url != null
-                && BookmarkStore.contains(this, currentTab.url);
+        final boolean desktop = currentTab != null && currentTab.desktopMode;
+        final String[] labels = {
+                "收藏夹", "历史记录", "下载", "设置",
+                "主页", "无痕标签页", "添加到收藏夹", isBrowser && desktop ? "手机网站" : "桌面网站",
+                "删除数据", "扩展", "分享", "发送到设备"
+        };
+        final int[] icons = {
+                R.drawable.ic_bookmark, R.drawable.ic_tabs, R.drawable.ic_download, R.drawable.ic_settings,
+                R.drawable.ic_home, R.drawable.ic_incognito, R.drawable.ic_bookmark,
+                R.drawable.ic_desktop, R.drawable.ic_trash, R.drawable.ic_more_vert,
+                R.drawable.ic_share, R.drawable.ic_desktop
+        };
+        final Runnable[] actions = new Runnable[]{
+                new Runnable() { @Override public void run() { showBookmarks(); } },
+                new Runnable() { @Override public void run() { showHistoryDialog(); } },
+                new Runnable() { @Override public void run() { showDownloadsDialog(); } },
+                new Runnable() { @Override public void run() { showSettings(false); } },
+                new Runnable() { @Override public void run() { showHome(); } },
+                new Runnable() { @Override public void run() { setIncognito(true); } },
+                new Runnable() { @Override public void run() {
+                    if (isBrowser) toggleBookmark(); else Toast.makeText(MainActivity.this, "先打开一个网页", Toast.LENGTH_SHORT).show();
+                } },
+                new Runnable() { @Override public void run() {
+                    if (isBrowser) toggleDesktopMode(); else Toast.makeText(MainActivity.this, "先打开一个网页", Toast.LENGTH_SHORT).show();
+                } },
+                new Runnable() { @Override public void run() { clearAllWebViewData(); } },
+                new Runnable() { @Override public void run() { Toast.makeText(MainActivity.this, "扩展功能还没做", Toast.LENGTH_SHORT).show(); } },
+                new Runnable() { @Override public void run() {
+                    if (isBrowser) sharePage(); else Toast.makeText(MainActivity.this, "先打开一个网页", Toast.LENGTH_SHORT).show();
+                } },
+                new Runnable() { @Override public void run() { Toast.makeText(MainActivity.this, "发送到设备还没做", Toast.LENGTH_SHORT).show(); } }
+        };
 
-        panel.addView(menuRow(R.drawable.ic_add, getString(R.string.new_tab), false, new Runnable() {
-            @Override
-            public void run() {
-                createTab(true);
-            }
-        }));
-        if (isBrowser) {
-            panel.addView(menuRow(R.drawable.ic_bookmark,
-                    getString(bookmarked ? R.string.remove_bookmark : R.string.add_bookmark), false, new Runnable() {
-                        @Override
-                        public void run() {
-                            toggleBookmark();
-                        }
-                    }));
+        android.widget.GridLayout grid = new android.widget.GridLayout(this);
+        grid.setColumnCount(4);
+        for (int i = 0; i < labels.length; i++) {
+            final Runnable action = actions[i];
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(dp(4), dp(10), dp(4), dp(10));
+            cell.setBackgroundResource(R.drawable.bg_nav_item);
+            cell.setClickable(true);
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(icons[i]);
+            icon.setImageTintList(android.content.res.ColorStateList.valueOf(colorOnSurface));
+            cell.addView(icon, new LinearLayout.LayoutParams(dp(27), dp(27)));
+            TextView label = new TextView(this);
+            label.setText(labels[i]);
+            label.setTextColor(colorOnSurface);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            label.setGravity(Gravity.CENTER);
+            label.setMaxLines(2);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(7);
+            cell.addView(label, lp);
+            cell.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    dialog.dismiss();
+                    action.run();
+                }
+            });
+            android.widget.GridLayout.LayoutParams gp = new android.widget.GridLayout.LayoutParams();
+            gp.width = 0;
+            gp.height = dp(84);
+            gp.columnSpec = android.widget.GridLayout.spec(i % 4, 1f);
+            gp.rowSpec = android.widget.GridLayout.spec(i / 4);
+            grid.addView(cell, gp);
         }
-        panel.addView(menuRow(R.drawable.ic_bookmark, getString(R.string.bookmarks), false, new Runnable() {
-            @Override
-            public void run() {
-                showBookmarks();
-            }
-        }));
-        if (isBrowser) {
-            panel.addView(menuRow(R.drawable.ic_search, getString(R.string.find_in_page), false, new Runnable() {
-                @Override
-                public void run() {
-                    showFindBar();
-                }
-            }));
-            panel.addView(menuRow(R.drawable.ic_desktop, getString(R.string.desktop_site),
-                    currentTab != null && currentTab.desktopMode, new Runnable() {
-                        @Override
-                        public void run() {
-                            toggleDesktopMode();
-                        }
-                    }));
-            panel.addView(menuRow(R.drawable.ic_share, getString(R.string.share), false, new Runnable() {
-                @Override
-                public void run() {
-                    sharePage();
-                }
-            }));
-            panel.addView(menuRow(R.drawable.ic_ai, getString(R.string.ai_summary), false, new Runnable() {
-                @Override
-                public void run() {
-                    summarizeCurrentPage();
-                }
-            }));
-        }
-        panel.addView(menuRow(R.drawable.ic_incognito, getString(R.string.incognito), incognito, new Runnable() {
-            @Override
-            public void run() {
-                setIncognito(!incognito);
-            }
-        }));
-        panel.addView(menuRow(R.drawable.ic_download, getString(R.string.downloads), false, new Runnable() {
-            @Override
-            public void run() {
-                showDownloadsDialog();
-            }
-        }));
-        panel.addView(menuRow(R.drawable.ic_palette, getString(R.string.appearance), false, new Runnable() {
-            @Override
-            public void run() {
-                showAppearanceDialog();
-            }
-        }));
-        panel.addView(menuRow(R.drawable.ic_settings, getString(R.string.settings), false, new Runnable() {
-            @Override
-            public void run() {
-                showSettings(false);
-            }
-        }));
+        LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        gridParams.topMargin = dp(8);
+        sheet.addView(grid, gridParams);
 
-        PopupWindow popup = new PopupWindow(panel, width, ViewGroup.LayoutParams.WRAP_CONTENT, true);
-        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        popup.setOutsideTouchable(true);
-        popup.setFocusable(true);
-        if (Build.VERSION.SDK_INT >= 21) popup.setElevation(dp(12));
-        popup.setOnDismissListener(new PopupWindow.OnDismissListener() {
-            @Override
-            public void onDismiss() {
-                menuPopup = null;
-                if (menuIcon != null) {
-                    menuIcon.setImageTintList(android.content.res.ColorStateList.valueOf(colorOnSurfaceVariant));
-                }
+        dialog.setContentView(sheet);
+        dialog.setCanceledOnTouchOutside(true);
+        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(android.content.DialogInterface d) {
+                menuDialog = null;
                 updateNavIndicators();
             }
         });
-        menuPopup = popup;
-        panel.setAlpha(0f);
-        panel.setScaleX(0.94f);
-        panel.setScaleY(0.94f);
-        panel.setTranslationY(dp(6));
-        panel.setPivotX(width);
-        panel.setPivotY(0f);
-        // Keep a clear gap above the 54dp bottom nav so the menu button stays tappable.
-        popup.showAtLocation(navMenu, Gravity.BOTTOM | Gravity.END, dp(10), dp(90));
-        if (menuIcon != null) {
-            menuIcon.setImageTintList(android.content.res.ColorStateList.valueOf(colorPrimary));
+        menuDialog = dialog;
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.BOTTOM);
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams attrs = window.getAttributes();
+            attrs.dimAmount = 0.35f;
+            window.setAttributes(attrs);
         }
         updateNavIndicators();
-        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                .setDuration(210)
-                .setInterpolator(new PathInterpolator(0.2f, 0.9f, 0.2f, 1f))
-                .withLayer();
     }
 
     private View menuRow(int iconRes, String label, boolean checked, final Runnable action) {
@@ -5434,6 +5440,10 @@ public class MainActivity extends Activity {
         if (menuPopup != null) {
             menuPopup.dismiss();
             menuPopup = null;
+        }
+        if (menuDialog != null) {
+            menuDialog.dismiss();
+            menuDialog = null;
         }
         if (aiQuickPopup != null) {
             aiQuickPopup.dismiss();

@@ -2,6 +2,14 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.5.0 — 2026-12-24
+
+- Account personalization is now a full-screen settings-style page, with local
+  image avatar picker (image stays on device, not uploaded), emoji/color/nickname.
+- The three-dot menu is now an Edge-style bottom sheet with account header and a
+  4-column grid (bookmarks, history, downloads, settings, home, incognito,
+  bookmark, desktop, clear data, extensions, share, send to device).
+
 ## 5.4.0 — 2026-12-24
 
 - Account profile personalization: emoji avatar, 8 avatar colors, editable nickname;

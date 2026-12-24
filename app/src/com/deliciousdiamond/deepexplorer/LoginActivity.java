@@ -1,8 +1,6 @@
 package com.deliciousdiamond.deepexplorer;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
@@ -19,7 +17,7 @@ import org.json.JSONObject;
 /** Supabase email / phone OTP login page. */
 public final class LoginActivity extends Activity {
     private EditText identifier, password, code;
-    private TextView countryCode, strength, verifySub;
+    private TextView strength, verifySub;
     private Button continueButton, verifyButton;
     private LinearLayout loginPage, verifyPage;
     private boolean isEmail;
@@ -31,7 +29,6 @@ public final class LoginActivity extends Activity {
         setContentView(R.layout.activity_login);
         identifier = findViewById(R.id.login_identifier);
         password = findViewById(R.id.login_password);
-        countryCode = findViewById(R.id.login_country_code);
         strength = findViewById(R.id.login_strength);
         continueButton = findViewById(R.id.login_continue);
         loginPage = findViewById(R.id.login_page);
@@ -39,21 +36,6 @@ public final class LoginActivity extends Activity {
         verifySub = findViewById(R.id.verify_sub);
         code = findViewById(R.id.verify_code);
         verifyButton = findViewById(R.id.verify_button);
-
-        countryCode.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                final String[] codes = {"+86", "+1", "+81", "+852", "+886"};
-                new AlertDialog.Builder(LoginActivity.this)
-                        .setTitle("选择国家/地区代码")
-                        .setItems(codes, new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface d, int which) {
-                                countryCode.setText(codes[which]);
-                            }
-                        }).show();
-            }
-        });
 
         TextWatcher watcher = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -68,17 +50,15 @@ public final class LoginActivity extends Activity {
             public void onClick(View v) {
                 final String id = identifier.getText().toString().trim();
                 final String pass = password.getText().toString();
-                isEmail = id.contains("@");
-                phoneIdentifier = isEmail ? id : countryCode.getText().toString() + id.replaceAll("^0+", "");
+                isEmail = true;
+                phoneIdentifier = id;
                 continueButton.setEnabled(false);
                 continueButton.setText("发送中…");
                 SupabaseClient.sendOtp(isEmail, phoneIdentifier, pass, new SupabaseClient.Callback() {
                     @Override public void ok(JSONObject body) {
                         continueButton.setText("继续");
                         refreshState();
-                        verifySub.setText(isEmail
-                                ? "一次性登录令牌已送达到您的邮箱。"
-                                : "一次性登录令牌已送达到您的手机。");
+                        verifySub.setText("一次性登录令牌已送达到您的邮箱。");
                         showVerify();
                     }
                     @Override public void fail(String message) {
