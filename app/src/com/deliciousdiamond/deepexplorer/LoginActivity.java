@@ -1,7 +1,10 @@
 package com.deliciousdiamond.deepexplorer;
 
 import android.app.Activity;
+import android.os.Build;
 import android.graphics.Color;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -14,13 +17,19 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.io.FileOutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 /** Supabase email / phone OTP login page. */
 public final class LoginActivity extends Activity {
     private EditText identifier, password, code;
-    private TextView successTitle, successCheck;
+    private TextView errorReason, errorLog;
+    private String lastErrorLog = "";
     private TextView strength, verifySub;
     private Button continueButton, verifyButton;
-    private LinearLayout loginPage, verifyPage, successPage;
+    private LinearLayout loginPage, verifyPage, errorPage;
     private boolean isEmail;
     private String phoneIdentifier;
 
@@ -35,9 +44,9 @@ public final class LoginActivity extends Activity {
         loginPage = findViewById(R.id.login_page);
         verifyPage = findViewById(R.id.verify_page);
         verifySub = findViewById(R.id.verify_sub);
-        successPage = findViewById(R.id.success_page);
-        successTitle = findViewById(R.id.success_title);
-        successCheck = findViewById(R.id.success_check);
+        errorPage = findViewById(R.id.error_page);
+        errorReason = findViewById(R.id.error_reason);
+        errorLog = findViewById(R.id.error_log);
         code = findViewById(R.id.verify_code);
         verifyButton = findViewById(R.id.verify_button);
 
@@ -68,7 +77,7 @@ public final class LoginActivity extends Activity {
                     @Override public void fail(String message) {
                         continueButton.setText("继续");
                         refreshState();
-                        Toast.makeText(LoginActivity.this, message, Toast.LENGTH_LONG).show();
+                        showError("发送验证码", message);
                     }
                 });
             }
@@ -93,35 +102,88 @@ public final class LoginActivity extends Activity {
                         new SupabaseClient.Callback() {
                             @Override public void ok(JSONObject body) {
                                 setResult(RESULT_OK);
-                                showSuccess();
+                                finish();
                             }
                             @Override public void fail(String message) {
                                 verifyButton.setEnabled(true);
                                 verifyButton.setText("验证并登录");
-                                Toast.makeText(LoginActivity.this, message, Toast.LENGTH_LONG).show();
+                                showError("验证验证码", message);
                             }
                         });
+            }
+        });
+        findViewById(R.id.error_retry).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                password.setText("");
+                code.setText("");
+                showLogin();
+            }
+        });
+        findViewById(R.id.error_issue).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openIssue(); }
+        });
+        findViewById(R.id.error_back).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                code.setText("");
+                showLogin();
             }
         });
         refreshState();
     }
 
-    private void showSuccess() {
-        successTitle.setText("成功登录，\n欢迎您，" + AccountProfile.nickname(LoginActivity.this) + "。");
-        verifyPage.animate().alpha(0f).translationX(-dp(40)).setDuration(180).start();
-        successPage.setVisibility(View.VISIBLE);
-        successPage.setAlpha(0f);
-        successCheck.setScaleX(0f);
-        successCheck.setScaleY(0f);
-        successPage.animate().alpha(1f).setDuration(240).start();
-        successCheck.animate().scaleX(1f).scaleY(1f).setStartDelay(140).setDuration(420)
-                .setInterpolator(new android.view.animation.OvershootInterpolator()).start();
-        successPage.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { finish(); }
-        });
-        successPage.postDelayed(new Runnable() {
-            @Override public void run() { finish(); }
-        }, 2800);
+    private void showError(String stage, String message) {
+        String reason = message == null || message.trim().isEmpty() ? "未知错误" : message.trim();
+        lastErrorLog = buildLog(stage, reason);
+        try (FileOutputStream out = openFileOutput("login_error.log", MODE_PRIVATE)) {
+            out.write(lastErrorLog.getBytes("UTF-8"));
+        } catch (Throwable ignored) {
+        }
+        errorReason.setText("原因：" + reason);
+        errorLog.setText(lastErrorLog);
+        loginPage.animate().alpha(0f).setDuration(150).start();
+        verifyPage.animate().alpha(0f).setDuration(150).start();
+        errorPage.setVisibility(View.VISIBLE);
+        errorPage.setAlpha(0f);
+        errorPage.setTranslationX(dp(40));
+        errorPage.animate().alpha(1f).translationX(0f).setDuration(260).start();
+    }
+
+    private String buildLog(String stage, String reason) {
+        String version = "5.6.0";
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable ignored) {
+        }
+        String id = identifier.getText().toString().trim();
+        String masked = id;
+        int at = id.indexOf('@');
+        if (at > 1) masked = id.substring(0, 2) + "***" + id.substring(at);
+        else if (id.length() > 2) masked = id.substring(0, 2) + "***";
+        return "深探登录错误日志\n"
+                + "时间：" + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date()) + "\n"
+                + "App 版本：" + version + "\n"
+                + "设备：" + Build.MANUFACTURER + " " + Build.MODEL + "\n"
+                + "系统：Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")\n"
+                + "登录方式：邮箱验证码\n"
+                + "账号：" + masked + "\n"
+                + "阶段：" + stage + "\n"
+                + "接口：" + (stage.contains("发送") ? "/auth/v1/otp" : "/auth/v1/verify") + "\n"
+                + "原因：" + reason + "\n"
+                + "日志文件：login_error.log\n";
+    }
+
+    private void openIssue() {
+        try {
+            String title = "登录失败：" + (lastErrorLog.contains("原因：")
+                    ? lastErrorLog.substring(lastErrorLog.indexOf("原因：") + 3, Math.min(lastErrorLog.length(), lastErrorLog.indexOf("原因：") + 60)).trim()
+                    : "登录失败");
+            Uri uri = Uri.parse("https://github.com/Deliciousdiamond/deepexplorer-delicious/issues/new?title="
+                    + Uri.encode(title) + "&body=" + Uri.encode(lastErrorLog
+                    + "\n\n---\n由 App 内登录错误页面生成"));
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        } catch (Throwable t) {
+            Toast.makeText(this, "无法打开 GitHub", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void refreshState() {
@@ -153,6 +215,7 @@ public final class LoginActivity extends Activity {
     }
 
     private void showVerify() {
+        errorPage.setVisibility(View.GONE);
         verifyPage.setVisibility(View.VISIBLE);
         verifyPage.setAlpha(0f);
         verifyPage.setTranslationX(dp(40));
@@ -162,6 +225,7 @@ public final class LoginActivity extends Activity {
     }
 
     private void showLogin() {
+        errorPage.setVisibility(View.GONE);
         loginPage.setVisibility(View.VISIBLE);
         loginPage.animate().alpha(1f).translationX(0f).setDuration(240).start();
         verifyPage.animate().alpha(0f).translationX(dp(40)).setDuration(200).start();

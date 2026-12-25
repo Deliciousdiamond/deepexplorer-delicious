@@ -2,6 +2,12 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.6.0 — 2026-12-25
+
+- Added a Material Design 3 login error page with the server error reason, a
+  generated log, retry / GitHub issue / back-to-login buttons.
+- Removed the previous login success checkmark page.
+
 ## 5.5.3 — 2026-12-25
 
 - Menu top four items (Bookmarks, History, Downloads, Settings) are blue and
