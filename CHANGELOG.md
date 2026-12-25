@@ -2,6 +2,13 @@
 
 All notable changes are documented here. Version format follows `1.x.y`.
 
+## 5.5.3 — 2026-12-25
+
+- Menu top four items (Bookmarks, History, Downloads, Settings) are blue and
+  separated from the rest by a divider; renamed menu labels to 书签 / 添加到书签
+  and added a bookmark-plus icon.
+- Logout now refreshes the menu immediately and closes any open account menu.
+
 ## 5.5.2 — 2026-12-24
 
 - After verifying the login code, show a success page with a bold welcome line

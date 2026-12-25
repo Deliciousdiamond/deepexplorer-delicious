@@ -4438,6 +4438,7 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 if (menuPopup != null) menuPopup.dismiss();
+                if (menuDialog != null) menuDialog.dismiss();
                 if (AccountStore.isLoggedIn(MainActivity.this)) {
                     startActivity(new Intent(MainActivity.this, ProfileActivity.class));
                 } else {
@@ -4476,13 +4477,13 @@ public class MainActivity extends Activity {
         final boolean isBrowser = mode == Mode.BROWSER;
         final boolean desktop = currentTab != null && currentTab.desktopMode;
         final String[] labels = {
-                "收藏夹", "历史记录", "下载", "设置",
-                "主页", "无痕标签页", "添加到收藏夹", isBrowser && desktop ? "手机网站" : "桌面网站",
+                "书签", "历史记录", "下载", "设置",
+                "主页", "无痕标签页", "添加到书签", isBrowser && desktop ? "手机网站" : "桌面网站",
                 "删除数据", "分享"
         };
         final int[] icons = {
                 R.drawable.ic_bookmark, R.drawable.ic_tabs, R.drawable.ic_download, R.drawable.ic_settings,
-                R.drawable.ic_home, R.drawable.ic_incognito, R.drawable.ic_bookmark,
+                R.drawable.ic_home, R.drawable.ic_incognito, R.drawable.ic_bookmark_add,
                 R.drawable.ic_desktop, R.drawable.ic_trash, R.drawable.ic_share
         };
         final Runnable[] actions = new Runnable[]{
@@ -4504,10 +4505,16 @@ public class MainActivity extends Activity {
                 } }
         };
 
-        android.widget.GridLayout grid = new android.widget.GridLayout(this);
-        grid.setColumnCount(4);
+        android.widget.GridLayout topGrid = new android.widget.GridLayout(this);
+        topGrid.setColumnCount(4);
+        android.widget.GridLayout bottomGrid = new android.widget.GridLayout(this);
+        bottomGrid.setColumnCount(4);
         for (int i = 0; i < labels.length; i++) {
             final Runnable action = actions[i];
+            boolean top = i < 4;
+            android.widget.GridLayout grid = top ? topGrid : bottomGrid;
+            int local = top ? i : i - 4;
+            int tint = top ? colorPrimary : colorOnSurface;
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
@@ -4516,11 +4523,11 @@ public class MainActivity extends Activity {
             cell.setClickable(true);
             ImageView icon = new ImageView(this);
             icon.setImageResource(icons[i]);
-            icon.setImageTintList(android.content.res.ColorStateList.valueOf(colorOnSurface));
+            icon.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
             cell.addView(icon, new LinearLayout.LayoutParams(dp(27), dp(27)));
             TextView label = new TextView(this);
             label.setText(labels[i]);
-            label.setTextColor(colorOnSurface);
+            label.setTextColor(tint);
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(2);
@@ -4537,14 +4544,23 @@ public class MainActivity extends Activity {
             android.widget.GridLayout.LayoutParams gp = new android.widget.GridLayout.LayoutParams();
             gp.width = 0;
             gp.height = dp(84);
-            gp.columnSpec = android.widget.GridLayout.spec(i % 4, 1f);
-            gp.rowSpec = android.widget.GridLayout.spec(i / 4);
+            gp.columnSpec = android.widget.GridLayout.spec(local % 4, 1f);
+            gp.rowSpec = android.widget.GridLayout.spec(local / 4);
             grid.addView(cell, gp);
         }
         LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         gridParams.topMargin = dp(8);
-        sheet.addView(grid, gridParams);
+        sheet.addView(topGrid, gridParams);
+        View divider = new View(this);
+        divider.setBackgroundColor(getColorCompat(R.color.outline));
+        divider.setAlpha(0.5f);
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        dividerParams.setMargins(dp(10), dp(2), dp(10), dp(2));
+        sheet.addView(divider, dividerParams);
+        sheet.addView(bottomGrid, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         dialog.setContentView(sheet);
         if (dialog.getWindow() != null) {
@@ -5381,6 +5397,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (menuDialog != null && menuDialog.isShowing()) menuDialog.dismiss();
         SupabaseClient.syncIfLoggedIn(this);
         if (mode == Mode.BROWSER && currentTab != null) currentTab.webView.onResume();
         if (mode == Mode.HOME) updateHomeBackgroundVisibility();
